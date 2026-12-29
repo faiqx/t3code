@@ -210,7 +210,7 @@ export function KlaudiaInbox() {
         </Empty>
       ) : null}
       {days.map((day) => (
-        <section key={day.label} className="flex max-w-3xl flex-col gap-1">
+        <section key={day.label} className="flex flex-col gap-1">
           <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
           <ul className="flex flex-col">
             {day.items.map((item) => (
