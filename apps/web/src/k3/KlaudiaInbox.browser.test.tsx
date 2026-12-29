@@ -89,7 +89,10 @@ describe("KlaudiaInbox", () => {
         posts.push(url);
         return json({ ok: true });
       }
-      return json({ notifications, unread: 2, error: null });
+      const left = notifications.filter(
+        (item) => !posts.some((post) => post.endsWith(`/delete/${item.id}`)),
+      );
+      return json({ notifications: left, unread: 2, error: null });
     });
     await using screen = await render(<Harness />);
     using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
@@ -103,7 +106,7 @@ describe("KlaudiaInbox", () => {
     await expect
       .element(screen.getByText("PR review run, 19:00 WIB: 9 PR(s)"))
       .not.toBeInTheDocument();
-    await screen.getByRole("button", { name: /19:00 run: 9 approved/ }).click();
+    await screen.getByRole("button", { name: /Review sweep\s*19:00 run: 9 approved/ }).click();
     await expect
       .element(screen.getByRole("link", { name: "clinic-os#11808" }))
       .toHaveAttribute("href", "https://github.com/noscai/clinic-os/pull/11808");
@@ -112,6 +115,14 @@ describe("KlaudiaInbox", () => {
     await screen.getByRole("button", { name: "On-call", exact: true }).click();
     await expect.element(screen.getByText("19:00 run: 9 approved")).not.toBeInTheDocument();
     await screen.getByRole("button", { name: "Everything" }).click();
+
+    // Deleting asks first; cancelling keeps the row, confirming sends its id and drops it.
+    await screen.getByRole("button", { name: "Delete: Archon analysis queued" }).click();
+    await screen.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(screen.getByText("Archon analysis queued")).toBeVisible();
+    await screen.getByRole("button", { name: "Delete: Archon analysis queued" }).click();
+    await screen.getByRole("button", { name: "Delete", exact: true }).click();
+    await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/delete\/1\.1$/));
 
     // Opening the inbox from the bell reads it: the count goes, the newest id is sent.
     await screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }).click();

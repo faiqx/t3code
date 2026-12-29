@@ -83,3 +83,9 @@ export const markKlaudiaNotificationsRead = (id: string) =>
     method: "POST",
     headers: { "X-K3": "1" },
   });
+
+export const deleteKlaudiaNotification = (id: string) =>
+  request<{ ok: true }>(`/api/notifications/delete/${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers: { "X-K3": "1" },
+  });

@@ -2,9 +2,18 @@
 // K3: Klaudia's inbox, shown in her overlay. Everything her automation reported (review runs,
 // bug clock steps, the open pull requests report, on-call reminders), newest first, by day:
 // one line each, and a row opens the whole message.
-import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ArrowLeftIcon, ChevronRightIcon, Trash2Icon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
@@ -56,12 +65,20 @@ function Line({ line }: { line: KlaudiaNotificationLine }) {
   );
 }
 
-function Row({ item, onOpen }: { item: KlaudiaNotification; onOpen: () => void }) {
+function Row({
+  item,
+  onOpen,
+  onDelete,
+}: {
+  item: KlaudiaNotification;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <button
         type="button"
-        className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent cursor-pointer"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent cursor-pointer"
         onClick={onOpen}
       >
         <span
@@ -84,6 +101,14 @@ function Row({ item, onOpen }: { item: KlaudiaNotification; onOpen: () => void }
         {item.unread ? <span className="sr-only">New</span> : null}
         <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={`Delete: ${item.summary}`}
+        onClick={onDelete}
+      >
+        <Trash2Icon />
+      </Button>
     </li>
   );
 }
@@ -93,10 +118,12 @@ function Detail({
   item,
   now,
   onBack,
+  onDelete,
 }: {
   item: KlaudiaNotification;
   now: number;
   onBack: () => void;
+  onDelete: () => void;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
@@ -109,6 +136,11 @@ function Detail({
         <span className="text-xs text-muted-foreground">
           {dayLabel(item.time, now)}, {clockTime(item.time, new Date(item.time).getTime())}
         </span>
+        <div className="flex-1" />
+        <Button size="xs" variant="ghost" onClick={onDelete}>
+          <Trash2Icon />
+          Delete
+        </Button>
       </div>
       <h3 className="text-base font-medium">{item.summary}</h3>
       <div className="flex flex-col gap-1.5 text-sm">
@@ -133,6 +165,7 @@ export function KlaudiaInbox() {
   const state = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
   const [source, setSource] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const { notifications, now } = state;
 
   if (state.status === "loading") {
@@ -153,8 +186,52 @@ export function KlaudiaInbox() {
     );
   }
 
+  const doomed = notifications.find((item) => item.id === deleteId);
+  const confirm = (
+    <AlertDialog
+      open={doomed !== undefined}
+      onOpenChange={(next) => (next ? undefined : setDeleteId(null))}
+    >
+      <AlertDialogPopup>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this notification?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {doomed ? `${doomed.sourceLabel}: ${doomed.summary}` : null}
+            {" It goes from this inbox for good. The Slack message stays."}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+          <Button
+            variant="destructive"
+            onClick={() => {
+              if (doomed === undefined) return;
+              if (doomed.id === openId) setOpenId(null);
+              setDeleteId(null);
+              void klaudiaInboxStore.remove(doomed.id);
+            }}
+          >
+            Delete
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
+  );
+
   const open = notifications.find((item) => item.id === openId);
-  if (open) return <Detail item={open} now={now} onBack={() => setOpenId(null)} />;
+  if (open) {
+    return (
+      <>
+        <Detail
+          item={open}
+          now={now}
+          onBack={() => setOpenId(null)}
+          onDelete={() => setDeleteId(open.id)}
+        />
+        {confirm}
+      </>
+    );
+  }
 
   const sources = [...new Map(notifications.map((item) => [item.source, item.sourceLabel]))];
   // The open pull requests report is a picture of now, sent every three hours: among
@@ -214,11 +291,17 @@ export function KlaudiaInbox() {
           <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
           <ul className="flex flex-col">
             {day.items.map((item) => (
-              <Row key={item.id} item={item} onOpen={() => setOpenId(item.id)} />
+              <Row
+                key={item.id}
+                item={item}
+                onOpen={() => setOpenId(item.id)}
+                onDelete={() => setDeleteId(item.id)}
+              />
             ))}
           </ul>
         </section>
       ))}
+      {confirm}
     </div>
   );
 }

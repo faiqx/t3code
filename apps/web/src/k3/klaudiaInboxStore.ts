@@ -2,6 +2,7 @@
 // is unread. It asks the panel service once a minute while anything shows it (the sidebar
 // row always does, for the count).
 import {
+  deleteKlaudiaNotification,
   fetchKlaudiaNotifications,
   markKlaudiaNotificationsRead,
   type KlaudiaNotification,
@@ -79,6 +80,17 @@ export const klaudiaInboxStore = {
     };
   },
   getSnapshot: () => snapshot,
+  /** Takes an entry out of the inbox for good; it goes from the list at once. */
+  async remove(id: string) {
+    const notifications = snapshot.notifications.filter((item) => item.id !== id);
+    set({ notifications, unread: notifications.filter((item) => item.unread).length });
+    try {
+      await deleteKlaudiaNotification(id);
+    } catch {
+      // The next reading shows it again, which says the delete did not go through.
+    }
+    await refresh();
+  },
   /** The inbox came on screen or left it. On screen, what is there counts as read. */
   setViewing(next: boolean) {
     if (viewing === next) return;
