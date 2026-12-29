@@ -1,10 +1,16 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
 // K3: Klaudia's overlay. One thread is Klaudia's; her corner of the sidebar slides her chat
-// (or her schedules) in from the right over whatever is open, with the rest of the app dimmed behind it. It is the
+// (or her inbox, or her schedules) in from the right over whatever is open, with the rest of the app dimmed behind it. It is the
 // same thread as in the sidebar, not a copy: history, a running turn and the draft are shared.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarClockIcon, ExternalLinkIcon, MessageCircleIcon, PinOffIcon } from "lucide-react";
+import {
+  BellIcon,
+  CalendarClockIcon,
+  ExternalLinkIcon,
+  MessageCircleIcon,
+  PinOffIcon,
+} from "lucide-react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import ChatView from "~/components/ChatView";
@@ -24,6 +30,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 
 import "./k3.css";
 import { klaudiaChatStore } from "./klaudiaChatStore";
+import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
@@ -97,7 +104,7 @@ function KlaudiaChatPane({
   );
 }
 
-/** Klaudia's overlay: her chat or her schedules, over whatever page is open. Drawn once. */
+/** Klaudia's overlay: her chat, her inbox or her schedules, over whatever page is open. Drawn once. */
 export function KlaudiaChatHost() {
   const { thread, open, view, warm } = useSyncExternalStore(
     klaudiaChatStore.subscribe,
@@ -105,10 +112,11 @@ export function KlaudiaChatHost() {
   );
   const navigate = useNavigate();
   const onKlaudiaThread = useOnKlaudiaThread();
-  const summary = useKlaudiaSchedulesSummary();
+  const schedulesSummary = useKlaudiaSchedulesSummary();
+  const inboxSummary = useKlaudiaInboxSummary();
   // On Klaudia's own thread her chat is already on screen; a second composer would fight it.
   const chatShown = view === "chat" && !onKlaudiaThread;
-  const shown = open && (view === "schedules" || chatShown);
+  const shown = open && (view !== "chat" || chatShown);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -159,6 +167,14 @@ export function KlaudiaChatHost() {
               </Button>
               <Button
                 size="icon-sm"
+                variant={view === "inbox" ? "default" : "ghost"}
+                aria-label="Inbox"
+                onClick={() => klaudiaChatStore.show("inbox")}
+              >
+                <BellIcon />
+              </Button>
+              <Button
+                size="icon-sm"
                 variant={view === "schedules" ? "default" : "ghost"}
                 aria-label="Schedules"
                 onClick={() => klaudiaChatStore.show("schedules")}
@@ -182,17 +198,20 @@ export function KlaudiaChatHost() {
                   </Button>
                 </>
               ) : (
-                <span className="truncate text-xs text-muted-foreground">{summary}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {view === "inbox" ? inboxSummary : schedulesSummary}
+                </span>
               )}
             </div>
           </SheetHeader>
           {/* Drawing a long thread takes a moment, which showed as an empty white panel on every
-              opening. After the first one the chat stays drawn, hidden while the schedules show. */}
+              opening. After the first one the chat stays drawn, hidden while another view shows. */}
           {warm && thread !== null && !onKlaudiaThread ? (
             <div className={view === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
               <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
             </div>
           ) : null}
+          {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
         </SheetPopup>
       </Sheet>

@@ -48,3 +48,36 @@ export const sendKlaudiaScheduleAction = (unit: string, action: KlaudiaScheduleA
     method: "POST",
     headers: { "X-K3": "1" },
   });
+
+export interface KlaudiaNotificationPart {
+  readonly kind: "text" | "link" | "code" | "bold";
+  readonly text: string;
+  readonly href?: string;
+}
+
+export interface KlaudiaNotificationLine {
+  readonly bullet: boolean;
+  readonly indent: boolean;
+  readonly parts: readonly KlaudiaNotificationPart[];
+}
+
+/** One thing the automation told Faiq: a review run, a bug clock step, an on-call reminder. */
+export interface KlaudiaNotification {
+  readonly id: string;
+  readonly time: string;
+  readonly source: string;
+  readonly sourceLabel: string;
+  readonly lines: readonly KlaudiaNotificationLine[];
+  readonly unread: boolean;
+}
+
+export const fetchKlaudiaNotifications = () =>
+  request<{ notifications: KlaudiaNotification[]; unread: number; error: string | null }>(
+    "/api/notifications",
+  );
+
+export const markKlaudiaNotificationsRead = (id: string) =>
+  request<{ ok: true }>(`/api/notifications/read/${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers: { "X-K3": "1" },
+  });

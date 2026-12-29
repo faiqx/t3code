@@ -1,0 +1,126 @@
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+
+import "../index.css";
+
+import { render, stubGlobal } from "../../test/render";
+import { klaudiaChatStore } from "./klaudiaChatStore";
+import { KlaudiaDock } from "./KlaudiaDock";
+import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
+import type { KlaudiaNotification } from "./klaudiaPanel";
+
+// A fixed moment, so "Today" and "Yesterday" do not depend on when the test runs.
+const NOW = Date.parse("2026-12-29T14:37:00.000Z");
+const at = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
+
+const json = (body: unknown) =>
+  Promise.resolve(
+    new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
+  );
+const text = (value: string) => ({
+  bullet: false,
+  indent: false,
+  parts: [{ kind: "text", text: value }],
+});
+
+const notifications = [
+  {
+    id: "3.1",
+    time: at(-1),
+    source: "on-call",
+    sourceLabel: "On-call",
+    unread: true,
+    lines: [text("You are on call today and no on-call summary is posted yet.")],
+  },
+  {
+    id: "2.1",
+    time: at(-3),
+    source: "review",
+    sourceLabel: "Review sweep",
+    unread: true,
+    lines: [
+      text("PR review run, 19:00 WIB: 9 PR(s)"),
+      ...Array.from({ length: 9 }, (_, index) => ({
+        bullet: true,
+        indent: false,
+        parts: [
+          {
+            kind: "link",
+            text: `clinic-os#${11800 + index}`,
+            href: `https://github.com/noscai/clinic-os/pull/${11800 + index}`,
+          },
+          { kind: "text", text: ": approved" },
+        ],
+      })),
+    ],
+  },
+  {
+    id: "1.1",
+    time: at(-30),
+    source: "bug-clock",
+    sourceLabel: "Bug clock",
+    unread: false,
+    lines: [text("Bug clock, 08:00 WIB"), text("Archon analysis queued")],
+  },
+] as KlaudiaNotification[];
+
+function Harness() {
+  return (
+    <div className="flex h-dvh flex-col">
+      <div className="w-60 bg-sidebar p-2">
+        <KlaudiaDock />
+      </div>
+      <p>{useKlaudiaInboxSummary()}</p>
+      <KlaudiaInbox />
+    </div>
+  );
+}
+
+describe("KlaudiaInbox", () => {
+  it("counts what is unread on the bell, lists by day, and marks read once opened", async () => {
+    vi.setSystemTime(NOW);
+    const posts: string[] = [];
+    using _fetch = stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") {
+        posts.push(url);
+        return json({ ok: true });
+      }
+      return json({ notifications, unread: 2, error: null });
+    });
+    await using screen = await render(<Harness />);
+    using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
+
+    await expect.element(screen.getByText("3 notifications · 2 new")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }))
+      .toBeVisible();
+    await expect.element(screen.getByText("Yesterday")).toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "clinic-os#11800" }))
+      .toHaveAttribute("href", "https://github.com/noscai/clinic-os/pull/11800");
+
+    // Nine lines under the first; six are shown until asked.
+    await expect
+      .element(screen.getByRole("link", { name: "clinic-os#11808" }))
+      .not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Show 3 more lines" }).click();
+    await expect.element(screen.getByRole("link", { name: "clinic-os#11808" })).toBeVisible();
+
+    await screen.getByRole("button", { name: "On-call", exact: true }).click();
+    await expect
+      .element(screen.getByText("PR review run, 19:00 WIB: 9 PR(s)"))
+      .not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Everything" }).click();
+
+    // Opening the inbox from the bell reads it: the count goes, the newest id is sent.
+    await screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }).click();
+    await expect.element(screen.getByRole("button", { name: "Klaudia's inbox" })).toBeVisible();
+    await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/read\/3\.1$/));
+
+    if (import.meta.env.VITE_K3_SCREENSHOT) {
+      await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
+    }
+    klaudiaChatStore.close();
+  });
+});
