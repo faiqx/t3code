@@ -1,10 +1,10 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
-// K3: "Talk to Klaudia". One thread is Klaudia's; a button on every page slides her chat in
-// from the right over whatever is open, with the rest of the app dimmed behind it. It is the
+// K3: Klaudia's overlay. One thread is Klaudia's; her corner of the sidebar slides her chat
+// (or her schedules) in from the right over whatever is open, with the rest of the app dimmed behind it. It is the
 // same thread as in the sidebar, not a copy: history, a running turn and the draft are shared.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { ExternalLinkIcon, MessageCircleIcon, PinIcon, PinOffIcon } from "lucide-react";
+import { CalendarClockIcon, ExternalLinkIcon, MessageCircleIcon, PinOffIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import ChatView from "~/components/ChatView";
@@ -24,9 +24,22 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 
 import "./k3.css";
 import { klaudiaChatStore } from "./klaudiaChatStore";
+import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
   a !== null && b !== null && a.environmentId === b.environmentId && a.threadId === b.threadId;
+
+/** The thread on screen in the main area, if it is a saved one. */
+export function useCurrentThread(): ScopedThreadRef | null {
+  const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  return shownTarget?.kind === "server" && !modalOpen ? shownTarget.threadRef : null;
+}
+
+/** Whether the main area already shows Klaudia's thread. */
+export function useOnKlaudiaThread(): boolean {
+  const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
+  return sameThread(thread, useCurrentThread());
+}
 
 function KlaudiaChatPane({
   threadRef,
@@ -84,26 +97,26 @@ function KlaudiaChatPane({
   );
 }
 
-/** The button and the chat it opens. Drawn once, beside the app's layout. */
+/** Klaudia's overlay: her chat or her schedules, over whatever page is open. Drawn once. */
 export function KlaudiaChatHost() {
-  const { thread, open, warm } = useSyncExternalStore(
+  const { thread, open, view, warm } = useSyncExternalStore(
     klaudiaChatStore.subscribe,
     klaudiaChatStore.getSnapshot,
   );
   const navigate = useNavigate();
-  const { shownTarget, modalOpen } = useShownThreadRouteTarget();
-  const current = shownTarget?.kind === "server" && !modalOpen ? shownTarget.threadRef : null;
-  // On Klaudia's own thread the chat is already on screen; a second composer for it would
-  // fight the first.
-  const onKlaudiaThread = sameThread(thread, current);
+  const onKlaudiaThread = useOnKlaudiaThread();
+  const summary = useKlaudiaSchedulesSummary();
+  // On Klaudia's own thread her chat is already on screen; a second composer would fight it.
+  const chatShown = view === "chat" && !onKlaudiaThread;
+  const shown = open && (view === "schedules" || chatShown);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.code !== "KeyK" || onKlaudiaThread) return;
+    if (event.code !== "KeyK") return;
     event.preventDefault();
     klaudiaChatStore.toggle();
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a window listener: Alt+K opens and closes Klaudia's chat from anywhere
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a window listener: Alt+K opens and closes Klaudia's overlay from anywhere
   useEffect(() => {
     const listener = (event: KeyboardEvent) => onKey(event);
     window.addEventListener("keydown", listener);
@@ -112,43 +125,19 @@ export function KlaudiaChatHost() {
 
   const openFull = () => {
     if (thread === null) return;
-    klaudiaChatStore.setOpen(false);
+    klaudiaChatStore.close();
     void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(thread) });
   };
 
-  if (thread === null) {
-    // Nothing chosen yet: any thread on screen can become Klaudia's.
-    return current === null ? null : (
-      <div className="fixed end-4 bottom-4 z-10">
-        <Button
-          size="sm-pill"
-          variant="outline"
-          onClick={() => klaudiaChatStore.setThread(current)}
-        >
-          <PinIcon />
-          Make this Klaudia's thread
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <>
-      {open || onKlaudiaThread ? null : (
-        <div className="fixed end-4 bottom-4 z-10">
-          <Button size="sm-pill" onClick={() => klaudiaChatStore.setOpen(true)}>
-            <MessageCircleIcon />
-            Talk to Klaudia
-          </Button>
-        </div>
-      )}
       {/* The stock sheet backdrop is the page's own colour, which on a light theme dims
           nothing, so the grey comes from this layer just beneath the sheet. */}
-      <div data-k3-dim={open && !onKlaudiaThread ? "on" : "off"} aria-hidden />
-      <Sheet open={open && !onKlaudiaThread} onOpenChange={klaudiaChatStore.setOpen}>
+      <div data-k3-dim={shown ? "on" : "off"} aria-hidden />
+      <Sheet open={shown} onOpenChange={(next) => (next ? undefined : klaudiaChatStore.close())}>
         <SheetPopup
           side="right"
-          className="max-w-3xl"
+          className={view === "schedules" ? "max-w-5xl" : "max-w-3xl"}
           showCloseButton={false}
           keepMounted
           data-k3-chat
@@ -159,21 +148,52 @@ export function KlaudiaChatHost() {
             <div className="flex items-center gap-1">
               <SheetTitle>Klaudia</SheetTitle>
               <div className="w-3" />
-              <Button size="xs" variant="ghost" onClick={openFull}>
-                <ExternalLinkIcon />
-                Open as full thread
+              <Button
+                size="xs"
+                variant={view === "chat" ? "default" : "ghost"}
+                disabled={thread === null || onKlaudiaThread}
+                onClick={() => klaudiaChatStore.show("chat")}
+              >
+                <MessageCircleIcon />
+                Chat
               </Button>
-              <Button size="xs" variant="ghost" onClick={() => klaudiaChatStore.setThread(null)}>
-                <PinOffIcon />
-                Use another thread
+              <Button
+                size="xs"
+                variant={view === "schedules" ? "default" : "ghost"}
+                onClick={() => klaudiaChatStore.show("schedules")}
+              >
+                <CalendarClockIcon />
+                Schedules
               </Button>
+              <div className="w-3" />
+              {view === "chat" ? (
+                <>
+                  <Button size="xs" variant="ghost" onClick={openFull}>
+                    <ExternalLinkIcon />
+                    Open as full thread
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => klaudiaChatStore.setThread(null)}
+                  >
+                    <PinOffIcon />
+                    Use another thread
+                  </Button>
+                </>
+              ) : (
+                <span className="truncate text-xs text-muted-foreground">{summary}</span>
+              )}
             </div>
           </SheetHeader>
           {/* Drawing a long thread takes a moment, which showed as an empty white panel on every
-              opening. After the first one the chat stays drawn while hidden. */}
-          {warm && !onKlaudiaThread ? (
-            <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
+              opening. After the first one the chat stays drawn, hidden while the schedules show. */}
+          {warm && thread !== null && !onKlaudiaThread ? (
+            <div className={view === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
+            </div>
           ) : null}
+          {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
         </SheetPopup>
       </Sheet>
     </>

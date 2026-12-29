@@ -4,9 +4,13 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 const STORAGE_KEY = "k3.klaudiaThread";
 
+export type KlaudiaView = "chat" | "schedules";
+
 export interface KlaudiaChatSnapshot {
   readonly thread: ScopedThreadRef | null;
   readonly open: boolean;
+  /** What the overlay shows: her chat, or the schedules she runs on this machine. */
+  readonly view: KlaudiaView;
   /** True from the first opening on: the chat then stays drawn, hidden, so it reopens at once. */
   readonly warm: boolean;
 }
@@ -30,7 +34,12 @@ function readThread(): ScopedThreadRef | null {
   return null;
 }
 
-let snapshot: KlaudiaChatSnapshot = { thread: readThread(), open: false, warm: false };
+let snapshot: KlaudiaChatSnapshot = {
+  thread: readThread(),
+  open: false,
+  view: "chat",
+  warm: false,
+};
 const listeners = new Set<() => void>();
 
 function set(next: Partial<KlaudiaChatSnapshot>) {
@@ -44,12 +53,17 @@ export const klaudiaChatStore = {
     return () => void listeners.delete(listener);
   },
   getSnapshot: () => snapshot,
-  setOpen(open: boolean) {
-    if (open && snapshot.thread === null) return;
-    set(open ? { open, warm: true } : { open });
+  /** Opens the overlay on `view`. The chat needs a thread; the schedules do not. */
+  show(view: KlaudiaView) {
+    if (view === "chat" && snapshot.thread === null) return;
+    set(view === "chat" ? { open: true, view, warm: true } : { open: true, view });
+  },
+  close() {
+    set({ open: false });
   },
   toggle() {
-    klaudiaChatStore.setOpen(!snapshot.open);
+    if (snapshot.open) klaudiaChatStore.close();
+    else klaudiaChatStore.show(snapshot.thread === null ? "schedules" : "chat");
   },
   /** Makes `thread` Klaudia's, or forgets the choice with `null`. */
   setThread(thread: ScopedThreadRef | null) {

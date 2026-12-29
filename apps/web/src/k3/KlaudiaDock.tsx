@@ -1,0 +1,56 @@
+/* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
+// K3: Klaudia's row at the top of the sidebar, under the title bar. One row: her portrait and "Talk to
+// Klaudia", which opens her chat over the app, and a small button for her schedules.
+import { CalendarClockIcon, PinIcon } from "lucide-react";
+import { useSyncExternalStore } from "react";
+
+import { Button } from "~/components/ui/button";
+
+import "./k3.css";
+import { useCurrentThread, useOnKlaudiaThread } from "./KlaudiaChat";
+import { klaudiaChatStore } from "./klaudiaChatStore";
+import avatarUrl from "./klaudia-avatar.jpg";
+
+export function KlaudiaDock() {
+  const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
+  const current = useCurrentThread();
+  const onKlaudiaThread = useOnKlaudiaThread();
+
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      {thread === null ? (
+        // Nothing chosen yet: the thread on screen can become Klaudia's.
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-w-0 flex-1 justify-start"
+          disabled={current === null}
+          onClick={() => (current === null ? undefined : klaudiaChatStore.setThread(current))}
+        >
+          <PinIcon />
+          <span className="truncate">Make this Klaudia's thread</span>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          className="min-w-0 flex-1 justify-start"
+          disabled={onKlaudiaThread}
+          onClick={() => klaudiaChatStore.show("chat")}
+        >
+          <img alt="" src={avatarUrl} className="size-4 shrink-0 rounded-full object-cover" />
+          <span className="truncate">
+            {onKlaudiaThread ? "You are talking to Klaudia" : "Talk to Klaudia"}
+          </span>
+        </Button>
+      )}
+      <Button
+        size="icon-sm"
+        variant="outline"
+        aria-label="Klaudia's schedules"
+        onClick={() => klaudiaChatStore.show("schedules")}
+      >
+        <CalendarClockIcon />
+      </Button>
+    </div>
+  );
+}

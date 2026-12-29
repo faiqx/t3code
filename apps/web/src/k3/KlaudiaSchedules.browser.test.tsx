@@ -5,7 +5,7 @@ import "../index.css";
 
 import { render, stubGlobal } from "../../test/render";
 import type { KlaudiaSchedule } from "./klaudiaPanel";
-import { KlaudiaPage } from "./KlaudiaPage";
+import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
 
 // A fixed moment, so "in 28 min" does not depend on when the test runs.
 const NOW = Date.parse("2026-12-29T14:37:00.000Z");
@@ -31,7 +31,16 @@ function schedule(overrides: Partial<KlaudiaSchedule>): KlaudiaSchedule {
   };
 }
 
-describe("KlaudiaPage", () => {
+function Harness() {
+  return (
+    <div className="flex h-dvh flex-col">
+      <p>{useKlaudiaSchedulesSummary()}</p>
+      <KlaudiaSchedules />
+    </div>
+  );
+}
+
+describe("KlaudiaSchedules", () => {
   it("lists the schedules, shows a log, and runs one only on the second click", async () => {
     const schedules: KlaudiaSchedule[] = [
       schedule({}),
@@ -77,7 +86,7 @@ describe("KlaudiaPage", () => {
       return json({ now: "", schedules });
     });
     await page.viewport(1280, 720);
-    await using screen = await render(<KlaudiaPage />);
+    await using screen = await render(<Harness />);
 
     await expect.element(screen.getByText("4 schedules · 1 running · 1 paused")).toBeVisible();
     await expect.element(screen.getByText("Last run failed")).toBeVisible();
