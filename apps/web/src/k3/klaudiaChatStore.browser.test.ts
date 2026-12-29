@@ -9,15 +9,15 @@ describe("klaudiaChatStore", () => {
   it("opens only once a thread is chosen, keeps the choice, and closes when it changes", () => {
     klaudiaChatStore.setThread(null);
     klaudiaChatStore.setOpen(true);
-    expect(klaudiaChatStore.getSnapshot()).toEqual({ thread: null, open: false });
+    expect(klaudiaChatStore.getSnapshot()).toEqual({ thread: null, open: false, warm: false });
 
     klaudiaChatStore.setThread(thread);
     expect(JSON.parse(window.localStorage.getItem("k3.klaudiaThread") ?? "null")).toEqual(thread);
     klaudiaChatStore.toggle();
-    expect(klaudiaChatStore.getSnapshot()).toEqual({ thread, open: true });
+    expect(klaudiaChatStore.getSnapshot()).toEqual({ thread, open: true, warm: true });
 
     klaudiaChatStore.setThread(null);
-    expect(klaudiaChatStore.getSnapshot()).toEqual({ thread: null, open: false });
+    expect(klaudiaChatStore.getSnapshot()).toEqual({ thread: null, open: false, warm: false });
     expect(window.localStorage.getItem("k3.klaudiaThread")).toBeNull();
   });
 });

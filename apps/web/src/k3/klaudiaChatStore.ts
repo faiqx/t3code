@@ -7,6 +7,8 @@ const STORAGE_KEY = "k3.klaudiaThread";
 export interface KlaudiaChatSnapshot {
   readonly thread: ScopedThreadRef | null;
   readonly open: boolean;
+  /** True from the first opening on: the chat then stays drawn, hidden, so it reopens at once. */
+  readonly warm: boolean;
 }
 
 function readThread(): ScopedThreadRef | null {
@@ -28,7 +30,7 @@ function readThread(): ScopedThreadRef | null {
   return null;
 }
 
-let snapshot: KlaudiaChatSnapshot = { thread: readThread(), open: false };
+let snapshot: KlaudiaChatSnapshot = { thread: readThread(), open: false, warm: false };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<KlaudiaChatSnapshot>) {
@@ -44,7 +46,7 @@ export const klaudiaChatStore = {
   getSnapshot: () => snapshot,
   setOpen(open: boolean) {
     if (open && snapshot.thread === null) return;
-    set({ open });
+    set(open ? { open, warm: true } : { open });
   },
   toggle() {
     klaudiaChatStore.setOpen(!snapshot.open);
@@ -62,6 +64,6 @@ export const klaudiaChatStore = {
     } catch {
       // The choice still holds until the app restarts.
     }
-    set({ thread, open: false });
+    set({ thread, open: false, warm: false });
   },
 };

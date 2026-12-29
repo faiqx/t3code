@@ -20,11 +20,24 @@
 }
 
 /* K3: while Klaudia's chat is open the rest of the app goes grey. One step under the sheet's
-   own layer, so the sheet and its click-to-close backdrop stay on top. */
+   own layer, so the sheet stays on top; it fades with the sheet's own 200ms slide. */
 [data-k3-dim] {
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-sheet) - 1);
   background-color: rgb(11 24 34 / 45%);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease-in-out;
+}
+
+[data-k3-dim="on"] {
+  opacity: 1;
+}
+
+/* The stock backdrop is the page's own colour at 60% with a blur: over the grey it reads as a
+   white flash. It stays for its click-to-close, without paint. */
+:root:has([data-k3-dim="on"]) [data-slot="sheet-backdrop"] {
+  background-color: transparent;
+  backdrop-filter: none;
 }

@@ -86,7 +86,7 @@ function KlaudiaChatPane({
 
 /** The button and the chat it opens. Drawn once, beside the app's layout. */
 export function KlaudiaChatHost() {
-  const { thread, open } = useSyncExternalStore(
+  const { thread, open, warm } = useSyncExternalStore(
     klaudiaChatStore.subscribe,
     klaudiaChatStore.getSnapshot,
   );
@@ -144,9 +144,15 @@ export function KlaudiaChatHost() {
       )}
       {/* The stock sheet backdrop is the page's own colour, which on a light theme dims
           nothing, so the grey comes from this layer just beneath the sheet. */}
-      {open && !onKlaudiaThread ? <div data-k3-dim aria-hidden /> : null}
+      <div data-k3-dim={open && !onKlaudiaThread ? "on" : "off"} aria-hidden />
       <Sheet open={open && !onKlaudiaThread} onOpenChange={klaudiaChatStore.setOpen}>
-        <SheetPopup side="right" className="max-w-3xl" showCloseButton={false} data-k3-chat>
+        <SheetPopup
+          side="right"
+          className="max-w-3xl"
+          showCloseButton={false}
+          keepMounted
+          data-k3-chat
+        >
           {/* The panel toggles and the window's own buttons float over the top right corner of the
               app, above any sheet, so this row starts at the left and leaves that corner empty. */}
           <SheetHeader>
@@ -163,7 +169,9 @@ export function KlaudiaChatHost() {
               </Button>
             </div>
           </SheetHeader>
-          {open && !onKlaudiaThread ? (
+          {/* Drawing a long thread takes a moment, which showed as an empty white panel on every
+              opening. After the first one the chat stays drawn while hidden. */}
+          {warm && !onKlaudiaThread ? (
             <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
           ) : null}
         </SheetPopup>
