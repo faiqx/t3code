@@ -1,6 +1,10 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
 // K3: times on the Klaudia page. Clock times are local; the gap is in the largest sensible unit.
-const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 const day = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 
 export function clockTime(iso: string, now: number): string {

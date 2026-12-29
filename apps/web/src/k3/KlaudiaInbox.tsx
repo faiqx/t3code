@@ -14,6 +14,14 @@ import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import type { KlaudiaNotification, KlaudiaNotificationLine } from "./klaudiaPanel";
 import { clockTime, dayLabel } from "./klaudiaTime";
 
+// A colour per automation, so a row can be placed without reading it.
+const TONE: Record<string, "info" | "warning" | "success" | "error"> = {
+  review: "info",
+  "bug-clock": "warning",
+  "open-prs": "success",
+  "on-call": "error",
+};
+
 function Line({ line }: { line: KlaudiaNotificationLine }) {
   return (
     <p className={line.bullet ? "flex gap-2 pl-1" : line.indent ? "pl-5" : undefined}>
@@ -53,7 +61,7 @@ function Row({ item, onOpen }: { item: KlaudiaNotification; onOpen: () => void }
     <li>
       <button
         type="button"
-        className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+        className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
         onClick={onOpen}
       >
         <span
@@ -61,11 +69,11 @@ function Row({ item, onOpen }: { item: KlaudiaNotification; onOpen: () => void }
           data-unread={item.unread ? "" : undefined}
           aria-hidden
         />
-        <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">
+        <span className="w-11 shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {clockTime(item.time, new Date(item.time).getTime())}
         </span>
-        <span className="w-36 shrink-0 truncate text-xs text-muted-foreground">
-          {item.sourceLabel}
+        <span className="flex w-40 shrink-0">
+          <Badge variant={TONE[item.source] ?? "outline"}>{item.sourceLabel}</Badge>
         </span>
         <span
           className="min-w-0 flex-1 truncate data-unread:font-medium"
@@ -97,9 +105,7 @@ function Detail({
           <ArrowLeftIcon />
           Inbox
         </Button>
-        <Badge variant={item.source === "on-call" ? "warning" : "secondary"}>
-          {item.sourceLabel}
-        </Badge>
+        <Badge variant={TONE[item.source] ?? "outline"}>{item.sourceLabel}</Badge>
         <span className="text-xs text-muted-foreground">
           {dayLabel(item.time, now)}, {clockTime(item.time, new Date(item.time).getTime())}
         </span>
@@ -151,7 +157,14 @@ export function KlaudiaInbox() {
   if (open) return <Detail item={open} now={now} onBack={() => setOpenId(null)} />;
 
   const sources = [...new Map(notifications.map((item) => [item.source, item.sourceLabel]))];
-  const shown = notifications.filter((item) => source === null || item.source === source);
+  // The open pull requests report is a picture of now, sent every three hours: among
+  // everything only the newest one says anything. Its own filter still lists them all.
+  const newestReport = notifications.find((item) => item.source === "open-prs")?.id;
+  const shown = notifications.filter((item) =>
+    source === null
+      ? item.source !== "open-prs" || item.id === newestReport
+      : item.source === source,
+  );
   const days: { label: string; items: KlaudiaNotification[] }[] = [];
   for (const item of shown) {
     const label = dayLabel(item.time, now);
@@ -197,7 +210,7 @@ export function KlaudiaInbox() {
         </Empty>
       ) : null}
       {days.map((day) => (
-        <section key={day.label} className="flex flex-col gap-1">
+        <section key={day.label} className="flex max-w-3xl flex-col gap-1">
           <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
           <ul className="flex flex-col">
             {day.items.map((item) => (
