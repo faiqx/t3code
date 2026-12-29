@@ -1,4 +1,5 @@
 import {
+  CalendarClockIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
@@ -284,6 +285,12 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/usage" });
   };
 
+  // K3: the Klaudia page.
+  const handleKlaudiaClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/klaudia" });
+  };
+
   const handleWrappedClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/wrapped" });
@@ -337,6 +344,12 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleIssuesClick}
             />
           ) : null}
+          <SidebarUtilityItem
+            icon={<CalendarClockIcon />}
+            // oxlint-disable-next-line t3code/no-untranslated-copy -- K3: a name.
+            label="Klaudia"
+            onClick={handleKlaudiaClick}
+          />
           {!hiddenEntries.includes("usage") ? (
             <SidebarUtilityItem
               icon={<ChartNoAxesColumnIcon />}
