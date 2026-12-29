@@ -3,27 +3,18 @@ import { page } from "vite-plus/test/browser";
 
 import "../index.css";
 
-import { render } from "../../test/render";
+import { render, stubGlobal } from "../../test/render";
 import type { KlaudiaSchedule } from "./klaudiaPanel";
 import { KlaudiaPage } from "./KlaudiaPage";
 
-const panel = vi.hoisted(() => ({
-  schedules: [] as KlaudiaSchedule[],
-  actions: [] as string[],
-}));
-vi.mock("./klaudiaPanel", () => ({
-  fetchKlaudiaSchedules: async () => ({ now: "", schedules: panel.schedules }),
-  fetchKlaudiaScheduleLog: async (unit: string) => ({
-    file: "noscai-pr-review-2026-12-29.log",
-    lines: [`first line of ${unit}`, "POSTED clinic-os-admin#12567 | 1 blocker(s)"],
-  }),
-  sendKlaudiaScheduleAction: async (unit: string, action: string) => {
-    panel.actions.push(`${action} ${unit}`);
-    return { ok: true };
-  },
-}));
+// A fixed moment, so "in 28 min" does not depend on when the test runs.
+const NOW = Date.parse("2026-12-29T14:37:00.000Z");
+const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
 
-const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+const json = (body: unknown) =>
+  Promise.resolve(
+    new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
+  );
 
 function schedule(overrides: Partial<KlaudiaSchedule>): KlaudiaSchedule {
   return {
@@ -42,7 +33,7 @@ function schedule(overrides: Partial<KlaudiaSchedule>): KlaudiaSchedule {
 
 describe("KlaudiaPage", () => {
   it("lists the schedules, shows a log, and runs one only on the second click", async () => {
-    panel.schedules = [
+    const schedules: KlaudiaSchedule[] = [
       schedule({}),
       schedule({
         unit: "klaudia-bug-clock@picks.timer",
@@ -66,6 +57,25 @@ describe("KlaudiaPage", () => {
         lastLine: "gh: could not reach api.github.com",
       }),
     ];
+    const actions: string[] = [];
+    vi.setSystemTime(NOW);
+    using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
+    // The panel service, answered here: the page only ever talks to it through fetch.
+    using _fetch = stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      const path = new URL(url).pathname;
+      if (init?.method === "POST") {
+        const [, , , unit, action] = path.split("/");
+        actions.push(`${action} ${decodeURIComponent(unit ?? "")}`);
+        return json({ ok: true });
+      }
+      if (path.endsWith("/log")) {
+        return json({
+          file: "noscai-pr-review-2026-12-29.log",
+          lines: ["=== sweep started", "POSTED clinic-os-admin#12567 | 1 blocker(s)"],
+        });
+      }
+      return json({ now: "", schedules });
+    });
     await page.viewport(1280, 720);
     await using screen = await render(<KlaudiaPage />);
 
@@ -79,12 +89,12 @@ describe("KlaudiaPage", () => {
 
     const run = screen.getByRole("button", { name: "Run now" }).first();
     await run.click();
-    expect(panel.actions).toEqual([]);
+    expect(actions).toEqual([]);
     await screen.getByRole("button", { name: "Click again to run" }).click();
-    await expect.poll(() => panel.actions).toEqual(["run klaudia-pr-review.timer"]);
+    await expect.poll(() => actions).toEqual(["run klaudia-pr-review.timer"]);
 
     await screen.getByRole("button", { name: "Resume" }).click();
-    await expect.poll(() => panel.actions.at(-1)).toBe("resume klaudia-standup.timer");
+    await expect.poll(() => actions.at(-1)).toBe("resume klaudia-standup.timer");
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
