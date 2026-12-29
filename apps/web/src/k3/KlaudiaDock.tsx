@@ -1,8 +1,8 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
-// K3: Klaudia's row at the top of the sidebar, under the title bar. One row: her portrait and "Talk to
-// Klaudia", which opens her chat over the app, a bell for what her automation reported, with
+// K3: Klaudia's row at the top of the sidebar, under the title bar. One row: "Chat",
+// which opens her chat over the app, a bell for what her automation reported, with
 // the number not yet read, and a small button for her schedules.
-import { BellIcon, CalendarClockIcon, PinIcon } from "lucide-react";
+import { BellIcon, CalendarClockIcon, MessageCircleIcon, PinIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { Badge } from "~/components/ui/badge";
@@ -12,7 +12,6 @@ import "./k3.css";
 import { useCurrentThread, useOnKlaudiaThread } from "./KlaudiaChat";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
-import avatarUrl from "./klaudia-avatar.jpg";
 
 export function KlaudiaDock() {
   const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
@@ -44,10 +43,8 @@ export function KlaudiaDock() {
           disabled={onKlaudiaThread}
           onClick={() => klaudiaChatStore.show("chat")}
         >
-          <img alt="" src={avatarUrl} className="size-4 shrink-0 rounded-full object-cover" />
-          <span className="truncate">
-            {onKlaudiaThread ? "You are talking to Klaudia" : "Talk to Klaudia"}
-          </span>
+          <MessageCircleIcon />
+          <span className="truncate">Chat</span>
         </Button>
       )}
       <div className="relative">

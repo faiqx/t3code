@@ -19,7 +19,7 @@ describe("KlaudiaDock", () => {
 
     await screen.getByRole("button", { name: "Klaudia's schedules" }).click();
     expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "schedules" });
-    await screen.getByRole("button", { name: "Talk to Klaudia" }).click();
+    await screen.getByRole("button", { name: "Chat" }).click();
     expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "chat" });
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
