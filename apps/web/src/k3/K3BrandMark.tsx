@@ -12,7 +12,7 @@ export function K3BrandMark({ onBackdrop }: { onBackdrop: boolean }) {
         alt=""
         src={avatarUrl}
         data-k3-avatar
-        className="size-[1.125rem] shrink-0 rounded-full object-cover"
+        className="size-5 shrink-0 rounded-full object-cover"
       />
       <span
         data-k3-wordmark={onBackdrop ? undefined : ""}
