@@ -149,21 +149,21 @@ export function KlaudiaChatHost() {
               <SheetTitle>Klaudia</SheetTitle>
               <div className="w-3" />
               <Button
-                size="xs"
+                size="icon-sm"
                 variant={view === "chat" ? "default" : "ghost"}
+                aria-label="Chat"
                 disabled={thread === null || onKlaudiaThread}
                 onClick={() => klaudiaChatStore.show("chat")}
               >
                 <MessageCircleIcon />
-                Chat
               </Button>
               <Button
-                size="xs"
+                size="icon-sm"
                 variant={view === "schedules" ? "default" : "ghost"}
+                aria-label="Schedules"
                 onClick={() => klaudiaChatStore.show("schedules")}
               >
                 <CalendarClockIcon />
-                Schedules
               </Button>
               <div className="w-3" />
               {view === "chat" ? (
