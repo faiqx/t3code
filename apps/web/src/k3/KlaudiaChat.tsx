@@ -4,7 +4,7 @@
 // same thread as in the sidebar, not a copy: history, a running turn and the draft are shared.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { ExternalLinkIcon, MessageCircleIcon, PinIcon, PinOffIcon, XIcon } from "lucide-react";
+import { ExternalLinkIcon, MessageCircleIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import ChatView from "~/components/ChatView";
@@ -142,6 +142,9 @@ export function KlaudiaChatHost() {
           </Button>
         </div>
       )}
+      {/* The stock sheet backdrop is the page's own colour, which on a light theme dims
+          nothing, so the grey comes from this layer just beneath the sheet. */}
+      {open && !onKlaudiaThread ? <div data-k3-dim aria-hidden /> : null}
       <Sheet open={open && !onKlaudiaThread} onOpenChange={klaudiaChatStore.setOpen}>
         <SheetPopup side="right" className="max-w-3xl" showCloseButton={false} data-k3-chat>
           {/* The panel toggles and the window's own buttons float over the top right corner of the
@@ -157,10 +160,6 @@ export function KlaudiaChatHost() {
               <Button size="xs" variant="ghost" onClick={() => klaudiaChatStore.setThread(null)}>
                 <PinOffIcon />
                 Use another thread
-              </Button>
-              <Button size="xs" variant="ghost" onClick={() => klaudiaChatStore.setOpen(false)}>
-                <XIcon />
-                Close
               </Button>
             </div>
           </SheetHeader>
