@@ -137,7 +137,7 @@ export function KlaudiaChatHost() {
       <Sheet open={shown} onOpenChange={(next) => (next ? undefined : klaudiaChatStore.close())}>
         <SheetPopup
           side="right"
-          className={view === "schedules" ? "max-w-5xl" : "max-w-3xl"}
+          className="max-w-5xl"
           showCloseButton={false}
           keepMounted
           data-k3-chat
