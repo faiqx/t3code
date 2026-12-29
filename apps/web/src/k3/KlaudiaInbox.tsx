@@ -61,7 +61,7 @@ function Row({ item, onOpen }: { item: KlaudiaNotification; onOpen: () => void }
     <li>
       <button
         type="button"
-        className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+        className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent cursor-pointer"
         onClick={onOpen}
       >
         <span
