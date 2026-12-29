@@ -103,11 +103,6 @@ function ScheduleRow({
         </span>
       </TableCell>
       <TableCell>
-        <span className="line-clamp-1 font-mono break-all text-muted-foreground" dir="ltr">
-          {schedule.lastLine ?? ""}
-        </span>
-      </TableCell>
-      <TableCell>
         <div className="flex items-center justify-end gap-1">
           <Button
             size="xs"
@@ -227,7 +222,6 @@ export function KlaudiaPage() {
                     <TableHead>State</TableHead>
                     <TableHead>Next run</TableHead>
                     <TableHead>Last run</TableHead>
-                    <TableHead>Last log line</TableHead>
                     <TableHead />
                   </TableRow>
                 </TableHeader>
