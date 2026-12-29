@@ -126,7 +126,7 @@ function Detail({
   onDelete: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
       <div className="flex items-center gap-2">
         <Button size="xs" variant="ghost" onClick={onBack}>
           <ArrowLeftIcon />
@@ -251,7 +251,7 @@ export function KlaudiaInbox() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
       <div className="flex flex-wrap items-center gap-1">
         <Button
           size="xs"

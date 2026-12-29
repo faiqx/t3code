@@ -153,7 +153,7 @@ export function KlaudiaChatHost() {
         >
           {/* The panel toggles and the window's own buttons float over the top right corner of the
               app, above any sheet, so this row starts at the left and leaves that corner empty. */}
-          <SheetHeader>
+          <SheetHeader className="-mb-4">
             <div className="flex items-center gap-1">
               <img
                 alt=""
