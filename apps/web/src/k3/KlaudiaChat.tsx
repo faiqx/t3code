@@ -161,7 +161,12 @@ export function KlaudiaChatHost() {
                 data-k3-avatar
                 className="size-6 shrink-0 rounded-full object-cover"
               />
-              <SheetTitle>Kontrol</SheetTitle>
+              <SheetTitle>
+                {/* The same lettering as the mark in the sidebar's corner. */}
+                <span data-k3-wordmark className="font-extrabold tracking-tight">
+                  {"kontrol"}
+                </span>
+              </SheetTitle>
               <div className="w-3" />
               <Button
                 size="icon-sm"
