@@ -193,7 +193,10 @@ export function KlaudiaChatHost() {
               >
                 <CalendarClockIcon />
               </Button>
-              <div className="w-3" />
+            </div>
+            {/* What belongs to the view on screen sits under the row of views, so that row
+                never moves when the view changes. */}
+            <div className="flex h-6 items-center gap-1">
               {view === "chat" ? (
                 <>
                   <Button size="xs" variant="ghost" onClick={openFull}>
@@ -210,7 +213,7 @@ export function KlaudiaChatHost() {
                   </Button>
                 </>
               ) : (
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate px-1 text-xs text-muted-foreground">
                   {view === "inbox" ? inboxSummary : schedulesSummary}
                 </span>
               )}
