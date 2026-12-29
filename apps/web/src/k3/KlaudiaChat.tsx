@@ -144,11 +144,12 @@ export function KlaudiaChatHost() {
       )}
       <Sheet open={open && !onKlaudiaThread} onOpenChange={klaudiaChatStore.setOpen}>
         <SheetPopup side="right" className="max-w-3xl" showCloseButton={false} data-k3-chat>
-          {/* The window's own minimise and close buttons sit over this corner, so the row keeps clear of them. */}
+          {/* The panel toggles and the window's own buttons float over the top right corner of the
+              app, above any sheet, so this row starts at the left and leaves that corner empty. */}
           <SheetHeader>
-            <div className="flex items-center gap-1 wco:pe-(--workspace-native-controls-inset)">
+            <div className="flex items-center gap-1">
               <SheetTitle>Klaudia</SheetTitle>
-              <div className="flex-1" />
+              <div className="w-3" />
               <Button size="xs" variant="ghost" onClick={openFull}>
                 <ExternalLinkIcon />
                 Open as full thread
