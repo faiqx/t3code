@@ -8,6 +8,7 @@ import {
   BellIcon,
   CalendarClockIcon,
   ExternalLinkIcon,
+  FolderGit2Icon,
   MessageCircleIcon,
   PinOffIcon,
 } from "lucide-react";
@@ -23,7 +24,7 @@ import { ComposerHandleContext } from "~/composerHandleContext";
 import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { showPanelOnPage } from "~/rightPanelStore";
-import { useQuietThreadShell } from "~/state/entities";
+import { useQuietThreadShell, useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentShellStatus } from "~/state/shell";
 import { useThreadPopout } from "~/threadPopoutStore";
 import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/threadRoutes";
@@ -33,6 +34,7 @@ import avatarUrl from "./klaudia-avatar.jpg";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
+import { KlaudiaWorktrees, useKlaudiaWorktreesSummary } from "./KlaudiaWorktrees";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
   a !== null && b !== null && a.environmentId === b.environmentId && a.threadId === b.threadId;
@@ -103,6 +105,32 @@ function KlaudiaChatPane({
       </BackgroundThreadContext>
     </div>
   );
+}
+
+// The worktrees view with the app's threads, so a slot can lead to the thread working in it.
+function WorktreesView() {
+  const threads = useQuietThreadShells();
+  const navigate = useNavigate();
+  return (
+    <KlaudiaWorktrees
+      threads={threads}
+      onOpenThread={(thread) => {
+        klaudiaChatStore.close();
+        void navigate({
+          to: "/$environmentId/$threadId",
+          params: buildThreadRouteParams({
+            environmentId: thread.environmentId,
+            threadId: thread.id,
+          }),
+        });
+      }}
+    />
+  );
+}
+
+// Its own component, so the slots are only asked for while the worktrees view shows.
+function WorktreesSummary() {
+  return useKlaudiaWorktreesSummary();
 }
 
 /** Klaudia's overlay: her chat, her inbox or her schedules, over whatever page is open. Drawn once. */
@@ -193,6 +221,14 @@ export function KlaudiaChatHost() {
               >
                 <CalendarClockIcon />
               </Button>
+              <Button
+                size="icon-sm"
+                variant={view === "worktrees" ? "default" : "ghost"}
+                aria-label="Worktrees"
+                onClick={() => klaudiaChatStore.show("worktrees")}
+              >
+                <FolderGit2Icon />
+              </Button>
             </div>
             {/* What belongs to the view on screen sits under the row of views, so that row
                 never moves when the view changes. */}
@@ -214,7 +250,8 @@ export function KlaudiaChatHost() {
                 </>
               ) : (
                 <span className="truncate px-1 text-xs text-muted-foreground">
-                  {view === "inbox" ? inboxSummary : schedulesSummary}
+                  {view === "inbox" ? inboxSummary : view === "schedules" ? schedulesSummary : null}
+                  {shown && view === "worktrees" ? <WorktreesSummary /> : null}
                 </span>
               )}
             </div>
@@ -228,6 +265,7 @@ export function KlaudiaChatHost() {
           ) : null}
           {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
+          {shown && view === "worktrees" ? <WorktreesView /> : null}
         </SheetPopup>
       </Sheet>
     </>

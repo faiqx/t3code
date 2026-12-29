@@ -1,8 +1,14 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
 // K3: Klaudia's row at the top of the sidebar, under the title bar. One row: "Chat",
 // which opens her chat over the app, a bell for what her automation reported, with
-// the number not yet read, and a small button for her schedules.
-import { BellIcon, CalendarClockIcon, MessageCircleIcon, PinIcon } from "lucide-react";
+// the number not yet read, and small buttons for her schedules and the worktree slots.
+import {
+  BellIcon,
+  CalendarClockIcon,
+  FolderGit2Icon,
+  MessageCircleIcon,
+  PinIcon,
+} from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { Badge } from "~/components/ui/badge";
@@ -71,6 +77,14 @@ export function KlaudiaDock() {
         onClick={() => klaudiaChatStore.show("schedules")}
       >
         <CalendarClockIcon />
+      </Button>
+      <Button
+        size="icon-sm"
+        variant="outline"
+        aria-label="Worktrees"
+        onClick={() => klaudiaChatStore.show("worktrees")}
+      >
+        <FolderGit2Icon />
       </Button>
     </div>
   );

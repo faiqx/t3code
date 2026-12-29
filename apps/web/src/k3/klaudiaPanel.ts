@@ -89,3 +89,36 @@ export const deleteKlaudiaNotification = (id: string) =>
     method: "POST",
     headers: { "X-K3": "1" },
   });
+
+/** One taken worktree slot, as `wt` and the slots collector describe it. */
+export interface KlaudiaWorktree {
+  readonly slug: string;
+  readonly slot: number;
+  readonly created: string;
+  readonly exists: boolean;
+  readonly branch: string | null;
+  readonly ticket: string | null;
+  readonly containers_up: number;
+  readonly containers_want: number;
+  readonly be_port: number;
+  readonly fe_port: number;
+  readonly be_up: boolean;
+  readonly fe_up: boolean;
+}
+
+export interface KlaudiaWorktrees {
+  readonly total: number;
+  readonly used: number;
+  readonly slots: readonly KlaudiaWorktree[];
+  readonly memory: {
+    readonly total: number;
+    readonly available: number;
+    readonly swap_total: number;
+    readonly swap_free: number;
+  } | null;
+  readonly disk_free_gb: number | null;
+  /** Below this much free disk `wt new` refuses. */
+  readonly min_free_gb: number;
+}
+
+export const fetchKlaudiaWorktrees = () => request<KlaudiaWorktrees>("/api/worktrees");
