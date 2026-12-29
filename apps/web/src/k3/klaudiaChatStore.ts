@@ -1,0 +1,67 @@
+// K3: which thread is Klaudia's, and whether her chat is open over the app. The thread is
+// kept in this browser profile's storage, so it survives a restart of the app.
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+
+const STORAGE_KEY = "k3.klaudiaThread";
+
+export interface KlaudiaChatSnapshot {
+  readonly thread: ScopedThreadRef | null;
+  readonly open: boolean;
+}
+
+function readThread(): ScopedThreadRef | null {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as unknown;
+    if (
+      stored !== null &&
+      typeof stored === "object" &&
+      "environmentId" in stored &&
+      "threadId" in stored &&
+      typeof stored.environmentId === "string" &&
+      typeof stored.threadId === "string"
+    ) {
+      return stored as ScopedThreadRef;
+    }
+  } catch {
+    // Unreadable storage reads as no thread chosen.
+  }
+  return null;
+}
+
+let snapshot: KlaudiaChatSnapshot = { thread: readThread(), open: false };
+const listeners = new Set<() => void>();
+
+function set(next: Partial<KlaudiaChatSnapshot>) {
+  snapshot = { ...snapshot, ...next };
+  for (const listener of listeners) listener();
+}
+
+export const klaudiaChatStore = {
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+  getSnapshot: () => snapshot,
+  setOpen(open: boolean) {
+    if (open && snapshot.thread === null) return;
+    set({ open });
+  },
+  toggle() {
+    klaudiaChatStore.setOpen(!snapshot.open);
+  },
+  /** Makes `thread` Klaudia's, or forgets the choice with `null`. */
+  setThread(thread: ScopedThreadRef | null) {
+    try {
+      if (thread === null) window.localStorage.removeItem(STORAGE_KEY);
+      else {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ environmentId: thread.environmentId, threadId: thread.threadId }),
+        );
+      }
+    } catch {
+      // The choice still holds until the app restarts.
+    }
+    set({ thread, open: false });
+  },
+};
