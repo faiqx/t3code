@@ -67,6 +67,8 @@ export interface KlaudiaNotification {
   readonly time: string;
   readonly source: string;
   readonly sourceLabel: string;
+  /** One short line for the list; the whole message is in `lines`. */
+  readonly summary: string;
   readonly lines: readonly KlaudiaNotificationLine[];
   readonly unread: boolean;
 }

@@ -1,6 +1,8 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
 // K3: Klaudia's inbox, shown in her overlay. Everything her automation reported (review runs,
-// bug clock steps, the open pull requests report, on-call reminders), newest first, by day.
+// bug clock steps, the open pull requests report, on-call reminders), newest first, by day:
+// one line each, and a row opens the whole message.
+import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import { Badge } from "~/components/ui/badge";
@@ -11,9 +13,6 @@ import { Spinner } from "~/components/ui/spinner";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import type { KlaudiaNotification, KlaudiaNotificationLine } from "./klaudiaPanel";
 import { clockTime, dayLabel } from "./klaudiaTime";
-
-// A report of thirty lines would push everything else off the page; the rest is one click away.
-const LINES_SHOWN = 6;
 
 function Line({ line }: { line: KlaudiaNotificationLine }) {
   return (
@@ -49,39 +48,70 @@ function Line({ line }: { line: KlaudiaNotificationLine }) {
   );
 }
 
-function Notification({ item, now }: { item: KlaudiaNotification; now: number }) {
-  const [all, setAll] = useState(false);
-  const [first, ...rest] = item.lines;
-  const hidden = all ? 0 : Math.max(0, rest.length - LINES_SHOWN);
+function Row({ item, onOpen }: { item: KlaudiaNotification; onOpen: () => void }) {
   return (
-    <li
-      className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm data-unread:border-primary/60"
-      data-unread={item.unread ? "" : undefined}
-    >
+    <li>
+      <button
+        type="button"
+        className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+        onClick={onOpen}
+      >
+        <span
+          className="size-1.5 shrink-0 rounded-full data-unread:bg-primary"
+          data-unread={item.unread ? "" : undefined}
+          aria-hidden
+        />
+        <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">
+          {clockTime(item.time, new Date(item.time).getTime())}
+        </span>
+        <span className="w-36 shrink-0 truncate text-xs text-muted-foreground">
+          {item.sourceLabel}
+        </span>
+        <span
+          className="min-w-0 flex-1 truncate data-unread:font-medium"
+          data-unread={item.unread ? "" : undefined}
+        >
+          {item.summary}
+        </span>
+        {item.unread ? <span className="sr-only">New</span> : null}
+        <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
+      </button>
+    </li>
+  );
+}
+
+/** One notification in full: the page a row opens. */
+function Detail({
+  item,
+  now,
+  onBack,
+}: {
+  item: KlaudiaNotification;
+  now: number;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
       <div className="flex items-center gap-2">
+        <Button size="xs" variant="ghost" onClick={onBack}>
+          <ArrowLeftIcon />
+          Inbox
+        </Button>
         <Badge variant={item.source === "on-call" ? "warning" : "secondary"}>
           {item.sourceLabel}
         </Badge>
-        <span className="text-xs text-muted-foreground">{clockTime(item.time, now)}</span>
-        {item.unread ? <Badge variant="info">New</Badge> : null}
+        <span className="text-xs text-muted-foreground">
+          {dayLabel(item.time, now)}, {clockTime(item.time, new Date(item.time).getTime())}
+        </span>
       </div>
-      {first ? (
-        <div className="font-medium">
-          <Line line={first} />
-        </div>
-      ) : null}
-      {(hidden > 0 ? rest.slice(0, LINES_SHOWN) : rest).map((line, index) => (
-        // oxlint-disable-next-line react/no-array-index-key -- the lines of a message never reorder
-        <Line key={index} line={line} />
-      ))}
-      {hidden > 0 ? (
-        <div>
-          <Button size="xs" variant="ghost" onClick={() => setAll(true)}>
-            Show {hidden} more {hidden === 1 ? "line" : "lines"}
-          </Button>
-        </div>
-      ) : null}
-    </li>
+      <h3 className="text-base font-medium">{item.summary}</h3>
+      <div className="flex flex-col gap-1.5 text-sm">
+        {item.lines.map((line, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- the lines of a message never reorder
+          <Line key={index} line={line} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -96,6 +126,7 @@ export function useKlaudiaInboxSummary(): string | null {
 export function KlaudiaInbox() {
   const state = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
   const [source, setSource] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const { notifications, now } = state;
 
   if (state.status === "loading") {
@@ -115,6 +146,9 @@ export function KlaudiaInbox() {
       </Empty>
     );
   }
+
+  const open = notifications.find((item) => item.id === openId);
+  if (open) return <Detail item={open} now={now} onBack={() => setOpenId(null)} />;
 
   const sources = [...new Map(notifications.map((item) => [item.source, item.sourceLabel]))];
   const shown = notifications.filter((item) => source === null || item.source === source);
@@ -163,11 +197,11 @@ export function KlaudiaInbox() {
         </Empty>
       ) : null}
       {days.map((day) => (
-        <section key={day.label} className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">{day.label}</h3>
-          <ul className="flex flex-col gap-2">
+        <section key={day.label} className="flex flex-col gap-1">
+          <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
+          <ul className="flex flex-col">
             {day.items.map((item) => (
-              <Notification key={item.id} item={item} now={now} />
+              <Row key={item.id} item={item} onOpen={() => setOpenId(item.id)} />
             ))}
           </ul>
         </section>

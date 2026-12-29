@@ -30,6 +30,7 @@ const notifications = [
     source: "on-call",
     sourceLabel: "On-call",
     unread: true,
+    summary: "You are on call today and no on-call summary is posted yet.",
     lines: [text("You are on call today and no on-call summary is posted yet.")],
   },
   {
@@ -38,6 +39,7 @@ const notifications = [
     source: "review",
     sourceLabel: "Review sweep",
     unread: true,
+    summary: "19:00 run: 9 approved",
     lines: [
       text("PR review run, 19:00 WIB: 9 PR(s)"),
       ...Array.from({ length: 9 }, (_, index) => ({
@@ -60,6 +62,7 @@ const notifications = [
     source: "bug-clock",
     sourceLabel: "Bug clock",
     unread: false,
+    summary: "Archon analysis queued",
     lines: [text("Bug clock, 08:00 WIB"), text("Archon analysis queued")],
   },
 ] as KlaudiaNotification[];
@@ -96,21 +99,18 @@ describe("KlaudiaInbox", () => {
       .element(screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }))
       .toBeVisible();
     await expect.element(screen.getByText("Yesterday")).toBeVisible();
-    await expect
-      .element(screen.getByRole("link", { name: "clinic-os#11800" }))
-      .toHaveAttribute("href", "https://github.com/noscai/clinic-os/pull/11800");
-
-    // Nine lines under the first; six are shown until asked.
-    await expect
-      .element(screen.getByRole("link", { name: "clinic-os#11808" }))
-      .not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Show 3 more lines" }).click();
-    await expect.element(screen.getByRole("link", { name: "clinic-os#11808" })).toBeVisible();
-
-    await screen.getByRole("button", { name: "On-call", exact: true }).click();
+    // One line per notification; the whole message is behind the row.
     await expect
       .element(screen.getByText("PR review run, 19:00 WIB: 9 PR(s)"))
       .not.toBeInTheDocument();
+    await screen.getByRole("button", { name: /19:00 run: 9 approved/ }).click();
+    await expect
+      .element(screen.getByRole("link", { name: "clinic-os#11808" }))
+      .toHaveAttribute("href", "https://github.com/noscai/clinic-os/pull/11808");
+    await screen.getByRole("button", { name: "Inbox" }).click();
+
+    await screen.getByRole("button", { name: "On-call", exact: true }).click();
+    await expect.element(screen.getByText("19:00 run: 9 approved")).not.toBeInTheDocument();
     await screen.getByRole("button", { name: "Everything" }).click();
 
     // Opening the inbox from the bell reads it: the count goes, the newest id is sent.
