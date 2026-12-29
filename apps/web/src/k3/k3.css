@@ -18,3 +18,9 @@
 .dark [data-k3-avatar] {
   box-shadow: 0 0 0 1.5px #2dd4e6;
 }
+
+/* K3: while Klaudia's chat is open the rest of the app goes grey. The stock sheet backdrop is
+   the page's own colour at 60%, which on a light theme dims nothing. */
+[data-slot="sheet-backdrop"]:has(~ [data-slot="sheet-viewport"] [data-k3-chat]) {
+  background-color: rgb(11 24 34 / 45%);
+}

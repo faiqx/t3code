@@ -4,7 +4,7 @@
 // same thread as in the sidebar, not a copy: history, a running turn and the draft are shared.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { ExternalLinkIcon, MessageCircleIcon, PinIcon, PinOffIcon } from "lucide-react";
+import { ExternalLinkIcon, MessageCircleIcon, PinIcon, PinOffIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import ChatView from "~/components/ChatView";
@@ -22,6 +22,7 @@ import { useEnvironmentShellStatus } from "~/state/shell";
 import { useThreadPopout } from "~/threadPopoutStore";
 import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/threadRoutes";
 
+import "./k3.css";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
@@ -142,9 +143,10 @@ export function KlaudiaChatHost() {
         </div>
       )}
       <Sheet open={open && !onKlaudiaThread} onOpenChange={klaudiaChatStore.setOpen}>
-        <SheetPopup side="right" className="max-w-3xl">
+        <SheetPopup side="right" className="max-w-3xl" showCloseButton={false} data-k3-chat>
+          {/* The window's own minimise and close buttons sit over this corner, so the row keeps clear of them. */}
           <SheetHeader>
-            <div className="flex items-center gap-1 pe-8">
+            <div className="flex items-center gap-1 wco:pe-(--workspace-native-controls-inset)">
               <SheetTitle>Klaudia</SheetTitle>
               <div className="flex-1" />
               <Button size="xs" variant="ghost" onClick={openFull}>
@@ -154,6 +156,10 @@ export function KlaudiaChatHost() {
               <Button size="xs" variant="ghost" onClick={() => klaudiaChatStore.setThread(null)}>
                 <PinOffIcon />
                 Use another thread
+              </Button>
+              <Button size="xs" variant="ghost" onClick={() => klaudiaChatStore.setOpen(false)}>
+                <XIcon />
+                Close
               </Button>
             </div>
           </SheetHeader>
