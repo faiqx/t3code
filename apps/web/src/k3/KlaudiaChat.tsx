@@ -29,6 +29,7 @@ import { useThreadPopout } from "~/threadPopoutStore";
 import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/threadRoutes";
 
 import "./k3.css";
+import avatarUrl from "./klaudia-avatar.jpg";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
@@ -154,7 +155,13 @@ export function KlaudiaChatHost() {
               app, above any sheet, so this row starts at the left and leaves that corner empty. */}
           <SheetHeader>
             <div className="flex items-center gap-1">
-              <SheetTitle>Klaudia</SheetTitle>
+              <img
+                alt=""
+                src={avatarUrl}
+                data-k3-avatar
+                className="size-6 shrink-0 rounded-full object-cover"
+              />
+              <SheetTitle>Kontrol</SheetTitle>
               <div className="w-3" />
               <Button
                 size="icon-sm"
