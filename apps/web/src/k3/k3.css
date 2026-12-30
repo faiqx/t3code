@@ -1037,6 +1037,31 @@ button[data-k3-slot]:focus-visible {
   gap: 10px;
 }
 
+[data-k3-slot-trash] {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+[data-k3-slot-trash]:hover {
+  border-color: color-mix(in srgb, var(--k3-pink) 45%, transparent);
+  color: var(--k3-pink);
+  background: color-mix(in srgb, var(--k3-pink) 8%, transparent);
+}
+
+[data-k3-slot-trash] svg {
+  width: 14px;
+  height: 14px;
+}
+
 [data-k3-slot-big] {
   display: grid;
   width: 40px;

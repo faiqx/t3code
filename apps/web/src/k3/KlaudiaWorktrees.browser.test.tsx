@@ -45,6 +45,7 @@ const threads = [
   thread({ id: "runner", title: "Bug Runner", agentIds: ["agent-of-runner"] }),
 ];
 const opened: string[] = [];
+const asked: { title: string; prompt: string }[] = [];
 
 const DATA: KlaudiaWorktrees = {
   total: 20,
@@ -104,6 +105,10 @@ describe("KlaudiaRack", () => {
         now={NOW}
         threads={threads}
         onOpenThread={(found) => opened.push(found.id)}
+        onTeardown={async (request) => {
+          asked.push(request);
+          return true;
+        }}
       />,
     );
 
@@ -150,5 +155,14 @@ describe("KlaudiaRack", () => {
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
+
+    // The trash button removes nothing itself: after a confirmation it asks Klaudia, naming
+    // the slot and what is known of its thread.
+    await screen.getByRole("button", { name: "Tear down slot 10" }).click();
+    await expect.element(screen.getByText("Tear down slot 10?")).toBeVisible();
+    await screen.getByRole("button", { name: "Ask Klaudia" }).click();
+    expect(asked.map((request) => request.title)).toEqual(["Tear down slot 10 (letter-lab-pick)"]);
+    expect(asked[0]?.prompt).toContain("wt rm letter-lab-pick");
+    expect(asked[0]?.prompt).toContain("it was started by Bug clock");
   });
 });

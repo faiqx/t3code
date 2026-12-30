@@ -20,6 +20,7 @@ import type { AddressRequest } from "./useAddressNeed";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
+import type { TeardownRequest } from "./klaudiaTeardown";
 import { KlaudiaRack, threadForSlot } from "./KlaudiaWorktrees";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 
@@ -98,8 +99,11 @@ export function KlaudiaHome<T extends HomeThread>({
   onOpenThread,
   onOpenView,
   onAddress,
+  onTeardown,
 }: {
   readonly threads: readonly T[];
+  /** Asks Klaudia to tear a worktree slot down, and says whether the request was sent. */
+  readonly onTeardown?: ((request: TeardownRequest) => Promise<boolean>) | undefined;
   /** Starts a new thread on a need, and says whether it started. */
   readonly onAddress?: ((request: AddressRequest) => Promise<boolean>) | undefined;
   readonly onOpenThread: (thread: { environmentId: string; id: string }) => void;
@@ -294,7 +298,13 @@ export function KlaudiaHome<T extends HomeThread>({
         </section>
       </div>
       {data ? (
-        <KlaudiaRack data={data} now={now} threads={threads} onOpenThread={onOpenThread} />
+        <KlaudiaRack
+          data={data}
+          now={now}
+          threads={threads}
+          onOpenThread={onOpenThread}
+          onTeardown={onTeardown}
+        />
       ) : null}
     </div>
   );

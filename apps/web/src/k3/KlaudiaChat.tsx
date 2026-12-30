@@ -34,6 +34,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
 import { useAddressNeed } from "./useAddressNeed";
+import { useAskKontrol } from "./useAskKontrol";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaFloat } from "./KlaudiaFloat";
 import { KlaudiaHome } from "./KlaudiaHome";
@@ -166,6 +167,7 @@ function HomeView() {
     <KlaudiaHome
       threads={threads}
       onAddress={useAddressNeed(klaudiaProjectId)}
+      onTeardown={useAskKontrol(threads)}
       onOpenView={(view) => klaudiaChatStore.show(view)}
       onOpenThread={useOpenHomeThread(threads)}
     />

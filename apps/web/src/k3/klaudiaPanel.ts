@@ -142,6 +142,7 @@ export interface KlaudiaWorktree {
   readonly created: string;
   readonly exists: boolean;
   readonly branch: string | null;
+  readonly admin_branch?: string | null;
   readonly ticket: string | null;
   readonly containers_up: number;
   readonly containers_want: number;

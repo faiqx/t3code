@@ -2,11 +2,23 @@
 // K3: the worktree slots, as a card on the kontrol dashboard: which of wt's slots are taken,
 // what each one is running, and how much memory and disk is left, with the T3 thread working
 // in it. It only reads.
-import { ExternalLinkIcon, GlobeIcon, MessagesSquareIcon } from "lucide-react";
+import { ExternalLinkIcon, GlobeIcon, MessagesSquareIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog";
+import { Button } from "~/components/ui/button";
 
 import type { KlaudiaWorktree, KlaudiaWorktrees } from "./klaudiaPanel";
 import { STACK_ICONS } from "./klaudiaStackIcons";
+import { teardownRequest, type TeardownRequest } from "./klaudiaTeardown";
 import { gap } from "./klaudiaTime";
 
 import "./k3.css";
@@ -147,12 +159,15 @@ function Detail<T extends WorktreeThread>({
   taken,
   now,
   onOpenThread,
+  onTeardown,
 }: {
   taken: Taken<T>;
   now: number;
   onOpenThread: (thread: T) => void;
+  onTeardown: ((request: TeardownRequest) => Promise<boolean>) | undefined;
 }) {
   const { slot, thread, state } = taken;
+  const [confirming, setConfirming] = useState(false);
   return (
     <section data-k3-slot-detail data-state={state} aria-label={`Slot ${slot.slot}`}>
       <header>
@@ -161,7 +176,39 @@ function Detail<T extends WorktreeThread>({
           <h4>{slot.slug}</h4>
           <span data-k3-slot-pill>{`${STATES[state]} · ${gap(slot.created, now)}`}</span>
         </div>
+        {onTeardown ? (
+          <button
+            type="button"
+            data-k3-slot-trash
+            aria-label={`Tear down slot ${slot.slot}`}
+            onClick={() => setConfirming(true)}
+          >
+            <Trash2Icon />
+          </button>
+        ) : null}
       </header>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`Tear down slot ${slot.slot}?`}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`Klaudia checks that nothing still needs ${slot.slug}: its thread, open pull requests, unpushed work and the ticket. She tears it down only if all of that is clear, and tells you what blocks it otherwise.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirming(false);
+                void onTeardown?.(teardownRequest(slot, thread));
+              }}
+            >
+              Ask Klaudia
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
       {slot.exists ? null : <p role="status">The worktree folder is missing.</p>}
       <dl data-k3-slot-facts>
         <dt>Stack</dt>
@@ -246,12 +293,15 @@ export function KlaudiaRack<T extends WorktreeThread>({
   now,
   threads,
   onOpenThread,
+  onTeardown,
 }: {
   readonly data: KlaudiaWorktrees;
   readonly now: number;
   /** The T3 threads a slot may belong to, and what opening one does. */
   readonly threads: readonly T[];
   readonly onOpenThread: (thread: T) => void;
+  /** Asks Klaudia to tear a slot down. Without it the panel offers no teardown. */
+  readonly onTeardown?: ((request: TeardownRequest) => Promise<boolean>) | undefined;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
 
@@ -360,7 +410,13 @@ export function KlaudiaRack<T extends WorktreeThread>({
           })}
         </div>
         {shown ? (
-          <Detail taken={shown} now={now} onOpenThread={onOpenThread} />
+          <Detail
+            key={shown.slot.slug}
+            taken={shown}
+            now={now}
+            onOpenThread={onOpenThread}
+            onTeardown={onTeardown}
+          />
         ) : (
           <section data-k3-slot-detail data-state="free">
             <p>All slots are free.</p>
