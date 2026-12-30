@@ -49,7 +49,7 @@ const report: Report = {
           ref: "1amx919x3kk",
           url: "https://app.clickup.com/t/1amx919x3kk",
           title: 'The banner jumps back to the failed task when "Mark as done" fails',
-          pill: "analysis queued",
+          pill: "still open: draft cleanup on reopen is missing",
           tone: "wait",
           actionLabel: "Ticket",
           actionUrl: "https://app.clickup.com/t/1amx919x3kk",
@@ -74,6 +74,9 @@ describe("KlaudiaReport", () => {
     await expect.element(screen.getByText("Ready to merge", { exact: true })).toBeVisible();
     await expect.element(screen.getByText("2 more waiting for the next sweep.")).toBeVisible();
     const failing = screen.getByRole("region", { name: "Checks failing" });
+    // The state is the tag; the sentence after the colon is read in full under the title.
+    await expect.element(failing.getByText("still open", { exact: true })).toBeVisible();
+    await expect.element(failing.getByText("draft cleanup on reopen is missing")).toBeVisible();
     await expect.element(failing.getByRole("listitem")).toHaveLength(2);
     await expect
       .element(failing.getByRole("link", { name: "clinic-os-admin#12670" }))

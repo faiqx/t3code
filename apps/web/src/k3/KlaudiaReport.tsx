@@ -8,6 +8,10 @@ import { K3Tag } from "./K3Tag";
 import "./k3.css";
 
 function Row({ row }: { row: KlaudiaReportRow }) {
+  // The tag holds the state only. What a run wrote after a colon ("still open: <the blocker>")
+  // is a sentence, and a sentence is read under the title, never cut off inside a tag.
+  const [state, ...more] = (row.pill ?? "").split(": ");
+  const sub = [row.sub, more.join(": ")].filter(Boolean).join(" · ");
   return (
     <li data-k3-report-row>
       {row.ref && row.url ? (
@@ -19,11 +23,11 @@ function Row({ row }: { row: KlaudiaReportRow }) {
       )}
       <span className="flex min-w-0 flex-col">
         <span className="wrap-anywhere">{row.title}</span>
-        {row.sub ? <small className="wrap-anywhere">{row.sub}</small> : null}
+        {sub ? <small className="wrap-anywhere">{sub}</small> : null}
       </span>
       <span>
-        {row.pill ? (
-          <K3Tag tone={row.tone === "muted" || !row.tone ? "idle" : row.tone}>{row.pill}</K3Tag>
+        {state ? (
+          <K3Tag tone={row.tone === "muted" || !row.tone ? "idle" : row.tone}>{state}</K3Tag>
         ) : null}
       </span>
       {row.actionUrl ? (
