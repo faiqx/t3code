@@ -5,8 +5,6 @@
 import { ExternalLinkIcon, GlobeIcon, MessagesSquareIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "~/components/ui/button";
-
 import type { KlaudiaWorktree, KlaudiaWorktrees } from "./klaudiaPanel";
 import { gap } from "./klaudiaTime";
 
@@ -165,45 +163,49 @@ function Detail<T extends WorktreeThread>({
               : "none linked"}
         </dd>
       </dl>
+      {/* Always the same three, in the same places; one with nothing to open is greyed out. */}
       <footer>
-        {thread ? (
-          <Button size="sm" onClick={() => onOpenThread(thread)}>
-            <MessagesSquareIcon />
-            Open thread
-          </Button>
-        ) : null}
+        <button
+          type="button"
+          data-k3-slot-action="main"
+          disabled={!thread}
+          onClick={() => (thread ? onOpenThread(thread) : undefined)}
+        >
+          <MessagesSquareIcon />
+          Thread
+        </button>
         {slot.ticket ? (
-          <Button
-            size="sm"
-            variant="outline"
-            render={
-              <a
-                href={`https://app.clickup.com/t/${slot.ticket}`}
-                target="_blank"
-                rel="noreferrer noopener"
-              />
-            }
+          <a
+            data-k3-slot-action
+            href={`https://app.clickup.com/t/${slot.ticket}`}
+            target="_blank"
+            rel="noreferrer noopener"
           >
             <ExternalLinkIcon />
             Ticket
-          </Button>
-        ) : null}
+          </a>
+        ) : (
+          <span data-k3-slot-action aria-disabled="true">
+            <ExternalLinkIcon />
+            Ticket
+          </span>
+        )}
         {slot.fe_up ? (
-          <Button
-            size="sm"
-            variant="outline"
-            render={
-              <a
-                href={`http://localhost:${slot.fe_port}`}
-                target="_blank"
-                rel="noreferrer noopener"
-              />
-            }
+          <a
+            data-k3-slot-action
+            href={`http://localhost:${slot.fe_port}`}
+            target="_blank"
+            rel="noreferrer noopener"
           >
             <GlobeIcon />
             Admin
-          </Button>
-        ) : null}
+          </a>
+        ) : (
+          <span data-k3-slot-action aria-disabled="true">
+            <GlobeIcon />
+            Admin
+          </span>
+        )}
       </footer>
     </section>
   );

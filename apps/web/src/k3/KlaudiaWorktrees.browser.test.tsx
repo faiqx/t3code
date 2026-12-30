@@ -127,13 +127,13 @@ describe("KlaudiaRack", () => {
     await expect
       .element(running.getByRole("link", { name: "Ticket" }))
       .toHaveAttribute("href", "https://app.clickup.com/t/1amx919wwp2");
-    await running.getByRole("button", { name: "Open thread" }).click();
+    await running.getByRole("button", { name: "Thread" }).click();
 
     // The parked one leads to the thread on its branch.
     await screen.getByRole("button", { name: "Slot 4: bulk-stale-row-retry, Parked" }).click();
     const parked = screen.getByRole("region", { name: "Slot 4" });
     await expect.element(parked.getByText("Bulk retry")).toBeVisible();
-    await parked.getByRole("button", { name: "Open thread" }).click();
+    await parked.getByRole("button", { name: "Thread" }).click();
     expect(opened).toEqual(["favorites", "retry"]);
 
     await screen.getByRole("button", { name: "Slot 9: ready-bugs-pick, Parked" }).click();

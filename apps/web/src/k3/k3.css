@@ -1045,10 +1045,65 @@ button[data-k3-slot]:focus-visible {
 }
 
 [data-k3-slot-detail] footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-top: auto;
+}
+
+[data-k3-slot-action] {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--foreground);
+  background: var(--card);
+}
+
+[data-k3-slot-action] svg {
+  width: 13px;
+  height: 13px;
+}
+
+a[data-k3-slot-action],
+button[data-k3-slot-action]:enabled {
+  cursor: pointer;
+}
+
+a[data-k3-slot-action]:hover,
+button[data-k3-slot-action]:enabled:hover {
+  background: var(--accent);
+}
+
+[data-k3-slot-detail] [data-k3-slot-action="main"]:enabled {
+  border-color: var(--k3-teal);
+  color: #fff;
+  background: var(--k3-teal);
+}
+
+.dark [data-k3-slot-detail] [data-k3-slot-action="main"]:enabled {
+  color: #04262c;
+}
+
+[data-k3-slot-detail] [data-k3-slot-action="main"]:enabled:hover {
+  background: color-mix(in srgb, var(--k3-teal) 86%, #000);
+}
+
+[data-k3-slot-detail] [data-k3-slot-action]:disabled,
+[data-k3-slot-action][aria-disabled="true"] {
+  color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+  background: transparent;
+}
+
+[data-k3-slot-action]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 [data-k3-rack-legend] {
