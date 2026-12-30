@@ -16,6 +16,7 @@ import {
   type HomeThread,
 } from "./klaudiaHome.logic";
 import { FACES, MOODS } from "./klaudiaFaces";
+import type { AddressRequest } from "./useAddressNeed";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
@@ -41,8 +42,11 @@ export function Need({
   need: HomeNeed;
   now: number;
   onGo: () => void;
-  /** Starts a new thread on it; without one the row has only its own action. */
-  onAddress?: ((prompt: string) => void) | undefined;
+  /**
+   * Starts a new thread on it and says whether it started; without one the row has only its
+   * own action.
+   */
+  onAddress?: ((request: AddressRequest) => Promise<boolean>) | undefined;
 }) {
   const rests = useSyncExternalStore(
     klaudiaAddressStore.subscribe,
@@ -70,7 +74,10 @@ export function Need({
           onClick={() => {
             // The same clock the row is drawn with, so the rest shows at once.
             klaudiaAddressStore.rest(need.key, now);
-            onAddress(address);
+            void onAddress({ title: need.title, prompt: address }).then(
+              (started) => (started ? undefined : klaudiaAddressStore.wake(need.key)),
+              () => klaudiaAddressStore.wake(need.key),
+            );
           }}
         >
           {left > 0 ? <TimerIcon /> : <BotIcon />}
@@ -90,8 +97,8 @@ export function KlaudiaHome<T extends HomeThread>({
   onAddress,
 }: {
   readonly threads: readonly T[];
-  /** Opens a new thread with this text in its composer. */
-  readonly onAddress?: ((prompt: string) => void) | undefined;
+  /** Starts a new thread on a need, and says whether it started. */
+  readonly onAddress?: ((request: AddressRequest) => Promise<boolean>) | undefined;
   readonly onOpenThread: (thread: { environmentId: string; id: string }) => void;
   readonly onOpenView: (view: KlaudiaView) => void;
 }) {

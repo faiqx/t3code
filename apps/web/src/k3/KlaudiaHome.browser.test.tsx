@@ -205,13 +205,18 @@ describe("KlaudiaHome", () => {
     const threadsOpened: string[] = [];
     const viewsOpened: KlaudiaView[] = [];
     const addressed: string[] = [];
+    const titles: string[] = [];
     await using screen = await render(
       <div className="flex h-dvh flex-col">
         <KlaudiaHome
           threads={threads}
           onOpenThread={(found) => threadsOpened.push(found.id)}
           onOpenView={(view) => viewsOpened.push(view)}
-          onAddress={(prompt) => addressed.push(prompt)}
+          onAddress={(request) => {
+            addressed.push(request.prompt);
+            titles.push(request.title);
+            return Promise.resolve(true);
+          }}
         />
       </div>,
     );
@@ -269,6 +274,7 @@ describe("KlaudiaHome", () => {
     const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
     await degraded.click();
     expect(addressed).toHaveLength(1);
+    expect(titles).toEqual(["A worktree is degraded"]);
     expect(addressed[0]).toContain(
       "- slot 6 p3320-rank (stack 0 of 3 up): no thread is linked to it",
     );

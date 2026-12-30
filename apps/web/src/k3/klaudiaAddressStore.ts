@@ -43,6 +43,16 @@ export const klaudiaAddressStore = {
     }
     for (const listener of listeners) listener();
   },
+  /** Ends one rest early: the thread did not start, so the button must work again. */
+  wake(key: string) {
+    snapshot = Object.fromEntries(Object.entries(snapshot).filter(([name]) => name !== key));
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(snapshot));
+    } catch {
+      // Storage is full or off; the page's own copy is already right.
+    }
+    for (const listener of listeners) listener();
+  },
   /** Forgets every rest. */
   clear() {
     snapshot = {};

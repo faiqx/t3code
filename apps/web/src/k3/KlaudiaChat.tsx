@@ -26,7 +26,6 @@ import { ComposerHandleContext } from "~/composerHandleContext";
 import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { showPanelOnPage } from "~/rightPanelStore";
-import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { useQuietThreadShell, useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentShellStatus } from "~/state/shell";
 import { useThreadPopout } from "~/threadPopoutStore";
@@ -34,6 +33,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 
 import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
+import { useAddressNeed } from "./useAddressNeed";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaFloat } from "./KlaudiaFloat";
 import { KlaudiaHome } from "./KlaudiaHome";
@@ -153,18 +153,19 @@ function useOpenHomeThread(threads: ReturnType<typeof useHomeThreads>) {
 
 function HomeView() {
   const threads = useHomeThreads();
-  const { defaultProjectRef, handleNewThread } = useHandleNewThread();
+  const { thread: klaudia } = useSyncExternalStore(
+    klaudiaChatStore.subscribe,
+    klaudiaChatStore.getSnapshot,
+  );
+  // New work starts in the project Klaudia's own thread belongs to.
+  const klaudiaProjectId =
+    threads.find(
+      (thread) => thread.environmentId === klaudia?.environmentId && thread.id === klaudia.threadId,
+    )?.projectId ?? null;
   return (
     <KlaudiaHome
       threads={threads}
-      onAddress={
-        defaultProjectRef === null
-          ? undefined
-          : (prompt) => {
-              klaudiaChatStore.close();
-              void handleNewThread(defaultProjectRef, { prompt });
-            }
-      }
+      onAddress={useAddressNeed(klaudiaProjectId)}
       onOpenView={(view) => klaudiaChatStore.show(view)}
       onOpenThread={useOpenHomeThread(threads)}
     />
