@@ -1,14 +1,52 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
-// K3: Faiq's open pull requests, grouped by who has to move next. The half-hourly check
-// writes the list; this view only draws it, so nothing is sent to the inbox for a run.
-import { useSyncExternalStore } from "react";
+// K3: Faiq's open pull requests, one sentence each: what state it is in, who has it, and the
+// one thing he can do about it in the row. The half-hourly check writes the list; this view
+// only draws it, so nothing is sent to the inbox for a run.
+import {
+  BellRingIcon,
+  BotIcon,
+  CheckIcon,
+  ClockIcon,
+  EyeIcon,
+  LoaderIcon,
+  MessageSquareIcon,
+  PencilLineIcon,
+  SplitIcon,
+  TimerIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 
 import "./k3.css";
+import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
+import { sendNudge } from "./KlaudiaHome";
+import type { PullThread } from "./klaudiaPullDispatch";
+import {
+  inTab,
+  PULL_TABS,
+  pullLines,
+  type PullIcon,
+  type PullLine,
+  type PullTab,
+} from "./klaudiaPulls.logic";
 import { klaudiaPullsStore } from "./klaudiaPullsStore";
-import { KlaudiaReport } from "./KlaudiaReport";
 import { clockTime } from "./klaudiaTime";
+import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
+import type { AddressRequest } from "./useAddressNeed";
+
+const ICONS: Readonly<Record<PullIcon, LucideIcon>> = {
+  review: MessageSquareIcon,
+  checks: XIcon,
+  conflict: SplitIcon,
+  recheck: EyeIcon,
+  waiting: ClockIcon,
+  ready: CheckIcon,
+  running: LoaderIcon,
+  draft: PencilLineIcon,
+};
 
 /** One line for the overlay's header: how many are open and how fresh the list is. */
 export function useKlaudiaPullsSummary() {
@@ -17,11 +55,83 @@ export function useKlaudiaPullsSummary() {
   return `${data.report.title} · as of ${clockTime(data.time, Date.parse(data.time))}`;
 }
 
-export function KlaudiaPulls() {
+type OnAddress = ((request: AddressRequest) => Promise<boolean>) | undefined;
+
+function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddress: OnAddress }) {
+  const rests = useSyncExternalStore(
+    klaudiaAddressStore.subscribe,
+    klaudiaAddressStore.getSnapshot,
+  );
+  const action = line.action;
+  if (action === null || (action.kind === "thread" && !onAddress)) return <span />;
+  const key = `pull:${line.pull.url}`;
+  // After a click the button rests, so the same work is not started twice.
+  const left = (rests[key] ?? 0) - now;
+  const wake = () => klaudiaAddressStore.wake(key);
+  return (
+    <button
+      type="button"
+      data-k3-address
+      aria-label={`${action.label}: ${line.pull.ref}`}
+      disabled={left > 0}
+      onClick={() => {
+        klaudiaAddressStore.rest(key, now);
+        const done =
+          action.kind === "nudge"
+            ? sendNudge(action.urls)
+            : (onAddress?.({ title: action.title, prompt: action.prompt }) ??
+              Promise.resolve(false));
+        void done.then((ok) => (ok ? undefined : wake()), wake);
+      }}
+    >
+      {left > 0 ? <TimerIcon /> : action.kind === "nudge" ? <BellRingIcon /> : <BotIcon />}
+      {left > 0
+        ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
+        : action.label}
+    </button>
+  );
+}
+
+function Line({ line, now, onAddress }: { line: PullLine; now: number; onAddress: OnAddress }) {
+  const Icon = ICONS[line.icon];
+  return (
+    <li data-k3-pull data-tone={line.tone}>
+      <span data-k3-pull-icon>
+        <Icon />
+      </span>
+      <a data-k3-ref href={line.pull.url} target="_blank" rel="noreferrer noopener">
+        {line.pull.ref}
+      </a>
+      <span className="flex min-w-0 flex-col">
+        <span>
+          <strong>{line.lead}</strong>
+          <span>{line.rest}</span>
+        </span>
+        <small>{line.pull.title}</small>
+      </span>
+      <Action line={line} now={now} onAddress={onAddress} />
+      <span data-k3-when>{line.age}</span>
+    </li>
+  );
+}
+
+export function KlaudiaPulls({
+  threads,
+  onAddress,
+}: {
+  readonly threads: readonly PullThread[];
+  /** Starts a new thread on a pull request; without it only the nudge is offered. */
+  readonly onAddress?: OnAddress;
+}) {
   const { status, message, data } = useSyncExternalStore(
     klaudiaPullsStore.subscribe,
     klaudiaPullsStore.getSnapshot,
   );
+  const worktrees = useSyncExternalStore(
+    klaudiaWorktreesStore.subscribe,
+    klaudiaWorktreesStore.getSnapshot,
+  );
+  const [chosen, setChosen] = useState<PullTab | null>(null);
   if (!data?.report) {
     return (
       <Empty>
@@ -38,9 +148,39 @@ export function KlaudiaPulls() {
       </Empty>
     );
   }
+  // The worktree store's clock ticks every five seconds, which is what the rests count on.
+  const now = worktrees.now;
+  const lines = pullLines(data.pulls, threads, worktrees.data?.slots ?? null, data.time, now);
+  const count = (tab: PullTab) => lines.filter((line) => inTab(line, tab)).length;
+  // Until a tab is picked: what needs Faiq, or everything when nothing does.
+  const tab = chosen ?? (count("me") > 0 ? "me" : "all");
+  const shown = lines.filter((line) => inTab(line, tab));
   return (
-    <div data-k3-pulls className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-      <KlaudiaReport report={data.report} />
+    <div data-k3-pulls className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-6">
+      <div data-k3-pull-tabs role="tablist" aria-label="Pull requests">
+        {PULL_TABS.map((entry) => (
+          <button
+            key={entry.tab}
+            type="button"
+            role="tab"
+            aria-selected={tab === entry.tab}
+            onClick={() => setChosen(entry.tab)}
+          >
+            {entry.label} <b>{count(entry.tab)}</b>
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {tab === "me" ? "Nothing needs you." : "None in this state."}
+        </p>
+      ) : (
+        <ul>
+          {shown.map((line) => (
+            <Line key={line.pull.url} line={line} now={now} onAddress={onAddress} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

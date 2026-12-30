@@ -42,7 +42,7 @@ const caption = (now: number) => {
 const INBOX_ROWS = 20;
 
 /** Sends the reviewers another nudge and says who got one. Resolves to whether any was sent. */
-async function sendNudge(urls: readonly string[]): Promise<boolean> {
+export async function sendNudge(urls: readonly string[]): Promise<boolean> {
   try {
     const { sent, skipped } = await nudgeKlaudiaPulls(urls);
     if (sent.length > 0) {

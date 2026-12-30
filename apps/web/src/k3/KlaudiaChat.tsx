@@ -183,6 +183,19 @@ function HomeView() {
   );
 }
 
+function PullsView() {
+  const threads = useHomeThreads();
+  const { thread: klaudia } = useSyncExternalStore(
+    klaudiaChatStore.subscribe,
+    klaudiaChatStore.getSnapshot,
+  );
+  const klaudiaProjectId =
+    threads.find(
+      (thread) => thread.environmentId === klaudia?.environmentId && thread.id === klaudia.threadId,
+    )?.projectId ?? null;
+  return <KlaudiaPulls threads={threads} onAddress={useAddressNeed(klaudiaProjectId)} />;
+}
+
 // Always there, whatever is on screen: a pull request's review or failing checks go to the
 // thread that owns it as soon as the check has confirmed them.
 function PullDispatch() {
@@ -367,7 +380,7 @@ export function KlaudiaChatHost() {
           {shown && view === "home" ? <HomeView /> : null}
           {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
-          {shown && view === "pulls" ? <KlaudiaPulls /> : null}
+          {shown && view === "pulls" ? <PullsView /> : null}
         </SheetPopup>
       </Sheet>
     </>

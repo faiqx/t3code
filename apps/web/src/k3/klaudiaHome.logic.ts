@@ -205,9 +205,9 @@ const NUDGE = [
   "https://github.com/noscai/<repo>/pull/<N>",
 ].join("\n");
 /** A pull request waits this long for a re-check before the dashboard asks about it. */
-const RECHECK_AFTER = 2 * 60 * 60_000;
+export const RECHECK_AFTER = 2 * 60 * 60_000;
 /** How long a pull request waits for a first review, and after a nudge, before it is Faiq's. */
-const REVIEW_AFTER = 3 * 3_600_000;
+export const REVIEW_AFTER = 3 * 3_600_000;
 
 const names = (titles: readonly string[]) =>
   titles.length <= 2
@@ -215,7 +215,7 @@ const names = (titles: readonly string[]) =>
     : `${titles.slice(0, 2).join(" · ")} and ${titles.length - 2} more`;
 const flat = (notification: KlaudiaNotification) =>
   notification.lines.map((line) => line.parts.map((part) => part.text).join("")).join("\n");
-const hm = (at: number) =>
+export const hm = (at: number) =>
   new Intl.DateTimeFormat(undefined, {
     hour: "2-digit",
     minute: "2-digit",
@@ -239,6 +239,41 @@ function bugDeadline(notifications: readonly KlaudiaNotification[], now: number)
   }
   return null;
 }
+
+const askedStale = (pull: KlaudiaPull, now: number) =>
+  Boolean(pull.asked) && now - time(pull.asked?.time) >= ASKED_STALE_MS;
+const unowned = (list: readonly KlaudiaPull[], now: number) =>
+  list.some((pull) => askedStale(pull, now))
+    ? "and no thread has dealt with them"
+    : "and no thread is linked to them";
+const line = (pull: KlaudiaPull, now: number, extra = "") =>
+  `- ${pull.ref}${pull.branch ? ` (branch ${pull.branch})` : ""}${extra} ${pull.url}${
+    pull.asked
+      ? `\n  The thread "${pull.asked.title}" (id ${pull.asked.thread}) was asked at ${hm(time(pull.asked.time))} and the pull request has not changed since.`
+      : ""
+  }`;
+const failing = (pull: KlaudiaPull) =>
+  pull.group === "conflict"
+    ? "conflicts with its base"
+    : (pull.checks?.join(", ") ?? "failing checks");
+
+/**
+ * What a new thread is told about pull requests in one state. The dashboard's alerts send them
+ * for all of a state's pull requests, the pull requests view for the one in its row.
+ */
+export const pullPrompts = {
+  ready: (list: readonly KlaudiaPull[], asOf: string) =>
+    `The open pull requests check of ${asOf} lists these as approved and ready to merge: ${list.map((pull) => pull.ref).join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. Nudge nobody: if one can no longer be merged, tell me what blocks it. Tell me what you merged and what blocks the rest.`,
+  review: (list: readonly KlaudiaPull[], asOf: string, now: number) =>
+    `The open pull requests check of ${asOf} lists these with a review to address, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now)).join("\n")}\n\nRead each one as it stands now and leave out any that no longer has a review waiting on us.\n\nFirst look for the thread that opened it (t3_thread_search for the number and the branch). If you find one, address nothing yourself: send it the pull request and the open comments with t3_thread_send and ask it to address them.\nIf no thread owns it, address it yourself by CLAUDE.md § Addressing PR review comments: fix what is valid, push, reply to every comment, resolve every thread. Work in its worktree if it still exists, otherwise wt new on the branch. Do not merge dev into it unless it conflicts.\n\nTell me per pull request whom you nudged or what you changed.`,
+  checks: (list: readonly KlaudiaPull[], asOf: string, now: number) =>
+    `The open pull requests check of ${asOf} lists these with failing checks or a conflict, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now, `: ${failing(pull)}`)).join("\n")}\n\nRead each one's checks as they stand now and leave out any that is green again. PR Size Walkthrough, Vercel and cancelled checks do not count.\n\nFor each failing check read the log. If it is flaky (red on the base branch too, or outside what the diff touches), re-run the failed jobs once and say so.\nIf the diff caused it, or it conflicts: first look for the thread that opened it (t3_thread_search for the number and the branch) and, if you find one, send it the failing check and the line that fails with t3_thread_send and ask it to fix it. If no thread owns it, fix it yourself in its worktree (wt new on the branch if it is gone) and push.\n\nTell me per pull request what failed, why, and whom you nudged or what you did.`,
+  recheck: (list: readonly KlaudiaPull[], asOf: string) =>
+    `These pull requests were reviewed, the review is addressed, and nobody has come back to them for more than 2 hours (open pull requests check of ${asOf}):\n${list.map((pull) => `- ${pull.ref}, reviewed by ${pull.reviewers.join(", ") || "nobody named"}`).join("\n")}\n\nFirst check each one as it stands now. Leave out, and tell me about, any that has since been approved or reviewed again, or that still has an open thread, a failing check or a conflict that is ours to fix. For the rest, send a Slack DM to each person who reviewed it, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me whom you nudged and what you left out.`,
+};
+
+/** Every request to a new thread ends with where to report what got in its way. */
+export const withFeedback = (prompt: string) => `${prompt}\n\n${FEEDBACK}`;
 
 export function homeNeeds(input: {
   readonly sessions: HomeSessions;
@@ -339,7 +374,7 @@ export function homeNeeds(input: {
         title: "Approved and ready to merge",
         detail: refs(ready),
         target,
-        address: `The open pull requests check of ${asOf} lists these as approved and ready to merge: ${ready.map((pull) => pull.ref).join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. Nudge nobody: if one can no longer be merged, tell me what blocks it. Tell me what you merged and what blocks the rest.`,
+        address: pullPrompts.ready(ready, asOf),
       });
     }
 
@@ -363,15 +398,6 @@ export function homeNeeds(input: {
         .filter(Boolean)
         .join(", ");
     };
-    const unowned = (list: readonly KlaudiaPull[]) =>
-      list.some(stale) ? "and no thread has dealt with them" : "and no thread is linked to them";
-    const line = (pull: KlaudiaPull, extra = "") =>
-      `- ${pull.ref}${pull.branch ? ` (branch ${pull.branch})` : ""}${extra} ${pull.url}${
-        pull.asked
-          ? `\n  The thread "${pull.asked.title}" (id ${pull.asked.thread}) was asked at ${hm(time(pull.asked.time))} and the pull request has not changed since.`
-          : ""
-      }`;
-
     const review = left(of("review"));
     if (review.length > 0) {
       needs.push({
@@ -381,16 +407,12 @@ export function homeNeeds(input: {
         title: one(review, "Review to address", "Reviews to address"),
         detail: `${review[0]?.ref}${review.length > 1 ? ` and ${review.length - 1} more` : ""} · ${whose(review)}`,
         target,
-        address: `The open pull requests check of ${asOf} lists these with a review to address, ${unowned(review)}:\n${review.map((pull) => line(pull)).join("\n")}\n\nRead each one as it stands now and leave out any that no longer has a review waiting on us.\n\nFirst look for the thread that opened it (t3_thread_search for the number and the branch). If you find one, address nothing yourself: send it the pull request and the open comments with t3_thread_send and ask it to address them.\nIf no thread owns it, address it yourself by CLAUDE.md § Addressing PR review comments: fix what is valid, push, reply to every comment, resolve every thread. Work in its worktree if it still exists, otherwise wt new on the branch. Do not merge dev into it unless it conflicts.\n\nTell me per pull request whom you nudged or what you changed.`,
+        address: pullPrompts.review(review, asOf, now),
       });
     }
 
     const ci = left([...of("ci"), ...of("conflict")]);
     if (ci.length > 0) {
-      const failing = (pull: KlaudiaPull) =>
-        pull.group === "conflict"
-          ? "conflicts with its base"
-          : (pull.checks?.join(", ") ?? "failing checks");
       needs.push({
         key: "ci",
         mark: String(ci.length),
@@ -398,7 +420,7 @@ export function homeNeeds(input: {
         title: "Failing CI to address",
         detail: `${ci[0]?.ref}${ci.length > 1 ? ` and ${ci.length - 1} more` : ""} · ${whose(ci)}`,
         target,
-        address: `The open pull requests check of ${asOf} lists these with failing checks or a conflict, ${unowned(ci)}:\n${ci.map((pull) => line(pull, `: ${failing(pull)}`)).join("\n")}\n\nRead each one's checks as they stand now and leave out any that is green again. PR Size Walkthrough, Vercel and cancelled checks do not count.\n\nFor each failing check read the log. If it is flaky (red on the base branch too, or outside what the diff touches), re-run the failed jobs once and say so.\nIf the diff caused it, or it conflicts: first look for the thread that opened it (t3_thread_search for the number and the branch) and, if you find one, send it the failing check and the line that fails with t3_thread_send and ask it to fix it. If no thread owns it, fix it yourself in its worktree (wt new on the branch if it is gone) and push.\n\nTell me per pull request what failed, why, and whom you nudged or what you did.`,
+        address: pullPrompts.checks(ci, asOf, now),
       });
     }
 
@@ -440,7 +462,7 @@ export function homeNeeds(input: {
         title: "Waiting for a re-check",
         detail: refs(unchecked),
         target,
-        address: `These pull requests were reviewed, the review is addressed, and nobody has come back to them for more than 2 hours (open pull requests check of ${asOf}):\n${unchecked.map((pull) => `- ${pull.ref}, reviewed by ${pull.reviewers.join(", ") || "nobody named"}`).join("\n")}\n\nFirst check each one as it stands now. Leave out, and tell me about, any that has since been approved or reviewed again, or that still has an open thread, a failing check or a conflict that is ours to fix. For the rest, send a Slack DM to each person who reviewed it, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me whom you nudged and what you left out.`,
+        address: pullPrompts.recheck(unchecked, asOf),
       });
     }
   }

@@ -45,6 +45,7 @@
 /* K3: the kontrol dashboard. Surfaces and text follow the theme; the teal, the lavender blue
    and the state colours are Klaudia's own. */
 [data-k3-rack],
+[data-k3-pulls],
 [data-k3-report] {
   --k3-teal: #0891a6;
   --k3-indigo: #5b6bf0;
@@ -1337,4 +1338,133 @@ button[data-k3-slot-action]:enabled:hover {
 [data-k3-address] svg {
   width: 13px;
   height: 13px;
+}
+
+/* K3: the pull requests view. Tabs narrow the list; every pull request is one sentence on the
+   same five columns: its state as an icon, what it is, the sentence, its button, its age. */
+[data-k3-pull-tabs] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-k3-pull-tabs] button {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+[data-k3-pull-tabs] button b {
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+[data-k3-pull-tabs] button:hover {
+  background: var(--accent);
+}
+
+[data-k3-pull-tabs] button[aria-selected="true"] {
+  border-color: var(--foreground);
+  color: var(--background);
+  background: var(--foreground);
+}
+
+[data-k3-pull-tabs] button[aria-selected="true"] b {
+  color: inherit;
+}
+
+[data-k3-pull-tabs] button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+[data-k3-pull] {
+  --k3-tone: var(--muted-foreground);
+  display: grid;
+  grid-template-columns: 26px 172px minmax(0, 1fr) auto 34px;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid var(--border);
+  padding: 7px 0;
+}
+
+[data-k3-pull][data-tone="bad"] {
+  --k3-tone: var(--k3-pink);
+}
+
+[data-k3-pull][data-tone="wait"] {
+  --k3-tone: var(--k3-amber);
+}
+
+[data-k3-pull][data-tone="good"] {
+  --k3-tone: var(--k3-green);
+}
+
+[data-k3-pull-icon] {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--k3-tone);
+}
+
+[data-k3-pull-icon] svg {
+  width: 14px;
+  height: 14px;
+}
+
+[data-k3-pull] > span {
+  overflow-wrap: break-word;
+}
+
+[data-k3-pull] strong {
+  font-weight: 800;
+  color: color-mix(in srgb, var(--k3-tone) 85%, var(--foreground));
+}
+
+[data-k3-pull] small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-pull] a:hover {
+  text-decoration: underline;
+}
+
+[data-k3-pull] [data-k3-when] {
+  text-align: right;
+}
+
+[data-k3-pulls] [data-k3-address] {
+  display: flex;
+  height: 26px;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--k3-teal) 40%, transparent);
+  border-radius: 999px;
+  padding: 0 11px 0 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--k3-teal);
+  background: color-mix(in srgb, var(--k3-teal) 8%, transparent);
+  cursor: pointer;
+}
+
+[data-k3-pulls] [data-k3-address]:disabled {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: default;
 }
