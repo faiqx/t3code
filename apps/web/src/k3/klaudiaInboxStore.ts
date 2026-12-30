@@ -1,6 +1,7 @@
 // K3: Klaudia's inbox, held outside React: what her automation reported, and how much of it
 // is unread. It asks the panel service every twenty seconds while anything shows it (the sidebar
 // row always does, for the count).
+import { chimeEnabled, playChime, setChimeEnabled } from "./klaudiaChime";
 import {
   deleteKlaudiaNotification,
   fetchKlaudiaNotifications,
@@ -17,6 +18,8 @@ export interface KlaudiaInboxSnapshot {
   readonly notifications: readonly KlaudiaNotification[];
   readonly unread: number;
   readonly now: number;
+  /** Whether a new entry rings. */
+  readonly sound: boolean;
 }
 
 let snapshot: KlaudiaInboxSnapshot = {
@@ -25,10 +28,13 @@ let snapshot: KlaudiaInboxSnapshot = {
   notifications: [],
   unread: 0,
   now: Date.now(),
+  sound: chimeEnabled(),
 };
 const listeners = new Set<() => void>();
 let timer: number | undefined;
 let viewing = false;
+// The entries seen so far; null until the first reading, which never rings.
+let known: Set<string> | null = null;
 
 function set(next: Partial<KlaudiaInboxSnapshot>) {
   snapshot = { ...snapshot, ...next };
@@ -38,6 +44,9 @@ function set(next: Partial<KlaudiaInboxSnapshot>) {
 async function refresh() {
   try {
     const body = await fetchKlaudiaNotifications();
+    const fresh = body.notifications.filter((item) => item.unread && known?.has(item.id) === false);
+    if (known !== null && fresh.length > 0 && snapshot.sound) playChime();
+    known = new Set(body.notifications.map((item) => item.id));
     set({
       status: "ready",
       message: body.error,
@@ -90,6 +99,12 @@ export const klaudiaInboxStore = {
     } catch {
       // The next reading shows it as it was.
     }
+  },
+  /** Turns the ring for a new entry on or off; turning it on plays it once. */
+  setSound(sound: boolean) {
+    setChimeEnabled(sound);
+    set({ sound });
+    if (sound) playChime();
   },
   async markAllRead() {
     const newest = snapshot.notifications[0];

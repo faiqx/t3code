@@ -4,6 +4,8 @@
 // one line each, and a row opens the whole message.
 import {
   ArrowLeftIcon,
+  BellOffIcon,
+  BellRingIcon,
   CheckCheckIcon,
   ChevronRightIcon,
   MailIcon,
@@ -287,6 +289,15 @@ export function KlaudiaInbox() {
           </Button>
         ))}
         <div className="flex-1" />
+        <Button
+          size="xs"
+          variant="ghost"
+          aria-pressed={state.sound}
+          onClick={() => klaudiaInboxStore.setSound(!state.sound)}
+        >
+          {state.sound ? <BellRingIcon /> : <BellOffIcon />}
+          {state.sound ? "Sound on" : "Sound off"}
+        </Button>
         {state.unread > 0 ? (
           <Button size="xs" variant="ghost" onClick={() => void klaudiaInboxStore.markAllRead()}>
             <CheckCheckIcon />
