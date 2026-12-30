@@ -164,14 +164,13 @@ export interface HomeNeed {
   readonly hot: boolean;
   readonly title: string;
   readonly detail: string;
-  readonly action: string;
-  /** Where the action leads: a thread, or one of the overlay's views. */
+  /** Where the row leads: a thread, or one of the overlay's views. */
   readonly target:
     | { readonly kind: "thread"; readonly environmentId: string; readonly id: string }
     | { readonly kind: "view"; readonly view: KlaudiaView };
   /**
    * What to ask a new thread so it deals with this. Absent where the thing is an answer only
-   * Faiq can give, which "action" already leads to.
+   * Faiq can give, which the row already leads to.
    */
   readonly address?: string;
 }
@@ -264,7 +263,6 @@ export function homeNeeds(input: {
           ? "A session is waiting for your answer"
           : "Sessions are waiting for your answer",
       detail: names(waiting.map((row) => `${row.thread.title} ${row.note}`)),
-      action: "Answer",
       target: thread(waiting[0]),
     });
   }
@@ -277,7 +275,6 @@ export function homeNeeds(input: {
       hot: true,
       title: failed.length === 1 ? "A session stopped" : "Sessions stopped",
       detail: names(failed.map((row) => `${row.thread.title}: ${row.note}`)),
-      action: "Open",
       target: thread(failed[0]),
     });
   }
@@ -291,7 +288,6 @@ export function homeNeeds(input: {
       hot: true,
       title: minutes <= 0 ? `Bug deadline passed at ${hm(due)}` : `Bug deadline at ${hm(due)}`,
       detail: "No pick pull request open yet",
-      action: "Open",
       target: { kind: "view", view: "inbox" },
       address: `The bug clock says the deadline for a cherry-pick ${minutes <= 0 ? "passed" : "is"} at ${hm(due)} and no pick pull request is open yet. Read the newest bug clock notes in ${INBOX}, find the tickets that are due, and open the picks with /klaudia-cherry-pick, one pull request per affected repository. Tell me what you picked and what you could not, with the reason.`,
     });
@@ -312,7 +308,6 @@ export function homeNeeds(input: {
       detail: /no on-call summary is posted yet/i.test(flat(onCall))
         ? "No summary posted yet"
         : "The morning sweep is in the inbox",
-      action: "Open",
       target: { kind: "view", view: "inbox" },
       address: `I am on call today. Read today's on-call notes in ${INBOX}, then run /klaudia-on-call. If the summary needs nothing from me (no decision, no open question, nothing I have to confirm), post it without showing me a draft and read it back. If it does need something from me, show me the draft and say what you need.`,
     });
@@ -333,13 +328,8 @@ export function homeNeeds(input: {
         key: "pulls",
         mark: String(ready.length),
         hot: false,
-        title: one(
-          ready,
-          "A pull request is approved and ready to merge",
-          "Pull requests are approved and ready to merge",
-        ),
+        title: "Approved and ready to merge",
         detail: refs(ready),
-        action: "Open",
         target,
         address: `The open pull requests check of ${asOf} lists these as approved and ready to merge: ${ready.map((pull) => pull.ref).join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. Nudge nobody: if one can no longer be merged, tell me what blocks it. Tell me what you merged and what blocks the rest.`,
       });
@@ -351,13 +341,8 @@ export function homeNeeds(input: {
         key: "review",
         mark: String(review.length),
         hot: false,
-        title: one(
-          review,
-          "A pull request has a review to address",
-          "Pull requests have a review to address",
-        ),
+        title: one(review, "Review to address", "Reviews to address"),
         detail: refs(review),
-        action: "Open",
         target,
       });
     }
@@ -368,13 +353,8 @@ export function homeNeeds(input: {
         key: "ci",
         mark: String(ci.length),
         hot: false,
-        title: one(
-          ci,
-          "A pull request has failing CI to address",
-          "Pull requests have failing CI to address",
-        ),
+        title: "Failing CI to address",
         detail: refs(ci),
-        action: "Open",
         target,
       });
     }
@@ -386,13 +366,8 @@ export function homeNeeds(input: {
         key: "recheck",
         mark: String(left.length),
         hot: false,
-        title: one(
-          left,
-          "A pull request is addressed and waiting for a re-check",
-          "Pull requests are addressed and waiting for a re-check",
-        ),
+        title: "Waiting for a re-check",
         detail: refs(left),
-        action: "Open",
         target,
         address: `These pull requests were reviewed, the review is addressed, and nobody has come back to them for more than 2 hours (open pull requests check of ${asOf}):\n${left.map((pull) => `- ${pull.ref}, reviewed by ${pull.reviewers.join(", ") || "nobody named"}`).join("\n")}\n\nFirst check each one as it stands now. Leave out, and tell me about, any that has since been approved or reviewed again, or that still has an open thread, a failing check or a conflict that is ours to fix. For the rest, send a Slack DM to each person who reviewed it, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me whom you nudged and what you left out.`,
       });
@@ -405,9 +380,8 @@ export function homeNeeds(input: {
       key: "schedules",
       mark: String(broken.length),
       hot: true,
-      title: broken.length === 1 ? "A schedule failed on its last run" : "Schedules failed",
+      title: broken.length === 1 ? "A schedule failed" : "Schedules failed",
       detail: names(broken.map((schedule) => schedule.title)),
-      action: "Open",
       target: { kind: "view", view: "schedules" },
       address: `${broken.length === 1 ? "This Klaudia schedule failed" : "These Klaudia schedules failed"} on the last run: ${broken.map((schedule) => `${schedule.title} (${schedule.unit})`).join(", ")}. Read the log of each (journalctl --user -u <unit> -n 200) and find the root cause. Do not change the klaudia repository yourself: send what broke, the evidence and the fix you propose to the Klaudia-Kontrol thread (t3_thread_send to ${KLAUDIA_KONTROL}), and tell me what you sent.`,
     });
@@ -431,7 +405,6 @@ export function homeNeeds(input: {
         hot: false,
         title: degraded.length === 1 ? "A worktree is degraded" : "Worktrees are degraded",
         detail: names(degraded.map((slot) => `slot ${slot.slot} ${slot.slug}`)),
-        action: "Open",
         target: { kind: "view", view: "home" },
         address: `${degraded.length === 1 ? "This worktree slot is degraded" : "These worktree slots are degraded"}:\n${degraded.map(slotLine).join("\n")}\n\nCheck why (wt ls, and the state and logs of the slot's containers). Where a thread works in the slot, do not repair anything yourself: send that thread what you found with t3_thread_send and ask it to bring its stack back up. Where no thread is linked, bring the stack back up yourself; if the slot is beyond repair or no longer needed, tell me and wait. Tear nothing down without my go. Tell me the cause, and what you did or whom you nudged.`,
       });
@@ -443,7 +416,6 @@ export function homeNeeds(input: {
         hot: true,
         title: `Only ${worktrees.disk_free_gb} GB of disk is free`,
         detail: `A new worktree needs ${worktrees.min_free_gb} GB`,
-        action: "Open",
         target: { kind: "view", view: "home" },
         address: `Only ${worktrees.disk_free_gb} GB of disk is free and a new worktree needs ${worktrees.min_free_gb} GB. Find what can be freed (a dry run of wt gc, worktrees whose pull requests are merged, leftover folders under ~/clinicos-claude) and list it with sizes. Delete nothing without my go, and never touch ~/clinicos-claude/quizzes.`,
       });

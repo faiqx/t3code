@@ -332,18 +332,14 @@ describe("KlaudiaHome", () => {
     await expect.element(degraded).toBeDisabled();
     await expect.element(degraded).toHaveTextContent("10 min");
 
-    await screen
-      .getByRole("button", { name: "Address it: Pull requests are approved and ready to merge" })
-      .click();
+    await screen.getByRole("button", { name: "Address it: Approved and ready to merge" }).click();
     expect(addressed[1]).toContain("Nudge nobody");
     // Only the one that has waited more than two hours is chased, with its reviewer named.
-    await expect
-      .element(needs.getByText("A pull request is addressed and waiting for a re-check"))
-      .toBeVisible();
-    await expect.element(needs.getByText("A pull request has failing CI to address")).toBeVisible();
+    await expect.element(needs.getByText("Waiting for a re-check")).toBeVisible();
+    await expect.element(needs.getByText("Failing CI to address")).toBeVisible();
     await screen
       .getByRole("button", {
-        name: "Address it: A pull request is addressed and waiting for a re-check",
+        name: "Address it: Waiting for a re-check",
       })
       .click();
     expect(addressed[2]).toContain("- clinic-os#11899, reviewed by ramaardanaa");

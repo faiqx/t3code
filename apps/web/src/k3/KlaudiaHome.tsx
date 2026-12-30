@@ -68,7 +68,6 @@ export function Need({
           <strong className="truncate">{need.title}</strong>
           <small className="truncate">{need.detail}</small>
         </span>
-        <span data-k3-go>{need.action}</span>
       </button>
       {onAddress && address ? (
         <button
