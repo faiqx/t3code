@@ -60,7 +60,7 @@ function Harness() {
 
 describe("KlaudiaWorktrees", () => {
   it("shows each slot's state, its links, and what is left of the machine", async () => {
-    // As wide as the overlay, so a row has room for its links.
+    // As wide as the overlay, so the rack and the panel sit side by side.
     await page.viewport(1100, 800);
     vi.setSystemTime(NOW);
     using _fetch = stubGlobal("fetch", () =>
@@ -111,25 +111,33 @@ describe("KlaudiaWorktrees", () => {
         ),
       )
       .toBeVisible();
-    await expect.element(screen.getByText("admin on port 16075", { exact: false })).toBeVisible();
-    await expect.element(screen.getByText("servers off", { exact: false })).toBeVisible();
-    await expect.element(screen.getByText("stack 0 of 3", { exact: false })).toBeVisible();
-    await expect
-      .element(screen.getByRole("link", { name: "Admin" }))
-      .toHaveAttribute("href", "http://localhost:16075");
-    // Two of the three carry a ticket.
-    await expect
-      .element(screen.getByRole("link", { name: "Ticket" }).first())
-      .toHaveAttribute("href", "https://app.clickup.com/t/1amx919wwp2");
-    await expect
-      .element(screen.getByText("Only 20 GB of disk is free; a new worktree needs 35 GB."))
-      .toBeVisible();
+    // The slot whose stack is short for three hours is the one that needs a look first.
+    const detail = screen.getByRole("region", { name: "Slot 6" });
+    await expect.element(detail.getByText("Degraded · 3 h")).toBeVisible();
+    await expect.element(detail.getByText("0 of 3")).toBeVisible();
+    await expect.element(detail.getByText("none linked")).toBeVisible();
+    await expect.element(screen.getByText("Swap is 100% used.")).toBeVisible();
+    await expect.element(screen.getByText("Only 20 GB of disk is free.")).toBeVisible();
 
-    // Each slot leads to its thread: the latest one naming the ticket, the one on the branch.
-    await screen.getByRole("button", { name: "Thread: CU-1amx919wwp2 Letter favorites" }).click();
-    await screen.getByRole("button", { name: "Thread: Bulk retry" }).click();
+    // Picking a slot shows it instead: its servers, its ticket, and the thread working in it,
+    // the latest one naming the ticket.
+    await screen.getByRole("button", { name: "Slot 7: letter-favorites, Running" }).click();
+    const running = screen.getByRole("region", { name: "Slot 7" });
+    await expect.element(running.getByText("on · 16075")).toBeVisible();
+    await expect
+      .element(running.getByRole("link", { name: "Admin" }))
+      .toHaveAttribute("href", "http://localhost:16075");
+    await expect
+      .element(running.getByRole("link", { name: "Ticket" }))
+      .toHaveAttribute("href", "https://app.clickup.com/t/1amx919wwp2");
+    await running.getByRole("button", { name: "Open thread" }).click();
+
+    // The parked one leads to the thread on its branch.
+    await screen.getByRole("button", { name: "Slot 4: bulk-stale-row-retry, Parked" }).click();
+    const parked = screen.getByRole("region", { name: "Slot 4" });
+    await expect.element(parked.getByText("Bulk retry")).toBeVisible();
+    await parked.getByRole("button", { name: "Open thread" }).click();
     expect(opened).toEqual(["favorites", "retry"]);
-    await expect.element(screen.getByRole("button", { name: /^Thread:/ })).toHaveLength(2);
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });

@@ -44,6 +44,7 @@
 
 /* K3: the kontrol dashboard. Surfaces and text follow the theme; the teal, the lavender blue
    and the state colours are Klaudia's own. */
+[data-k3-rack],
 [data-k3-report] {
   --k3-teal: #0891a6;
   --k3-indigo: #5b6bf0;
@@ -81,6 +82,7 @@
 }
 
 .dark [data-k3-home],
+.dark [data-k3-rack],
 .dark [data-k3-report] {
   --k3-teal: #2dd4e6;
   --k3-indigo: #7d8cf8;
@@ -729,4 +731,331 @@
 [data-k3-home] [data-k3-chat-button]:disabled {
   cursor: default;
   opacity: 0.45;
+}
+
+/* K3: the worktree slots as a rack. Every slot keeps its place; a light, a tint and a meter
+   say what state it is in, and the panel beside it tells the rest of the picked one. */
+[data-k3-counts][data-columns="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+[data-k3-counts] dd small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+[data-k3-rack] [data-k3-counts] {
+  margin: 0;
+  background: var(--card);
+}
+
+[data-k3-rack] [data-state] {
+  --c: var(--muted-foreground);
+}
+
+[data-k3-rack] [data-state="running"] {
+  --c: var(--k3-green);
+}
+
+[data-k3-rack] [data-state="starting"] {
+  --c: var(--k3-teal);
+}
+
+[data-k3-rack] [data-state="parked"] {
+  --c: var(--k3-indigo);
+}
+
+[data-k3-rack] [data-state="stale"] {
+  --c: var(--k3-pink);
+}
+
+[data-k3-rack] [data-state="degraded"] {
+  --c: var(--k3-amber);
+}
+
+[data-k3-rack-warn] {
+  border: 1px solid color-mix(in srgb, var(--k3-pink) 35%, var(--border));
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--k3-pink) 7%, transparent);
+}
+
+[data-k3-rack-warn] b {
+  color: var(--k3-pink);
+}
+
+[data-k3-rack-body] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 12px;
+}
+
+[data-k3-rack-grid] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+[data-k3-slot] {
+  display: grid;
+  min-width: 0;
+  height: 88px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 11px;
+  text-align: left;
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+
+[data-k3-slot]:nth-child(4n) {
+  border-right: 0;
+}
+
+[data-k3-slot]:nth-last-child(-n + 4) {
+  border-bottom: 0;
+}
+
+button[data-k3-slot] {
+  cursor: pointer;
+}
+
+button[data-k3-slot]:hover {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+
+button[data-k3-slot]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+[data-k3-slot][aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--c);
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+}
+
+[data-k3-slot][data-state="free"] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    color-mix(in srgb, var(--muted-foreground) 6%, transparent) 7px 8px
+  );
+}
+
+[data-k3-slot-top] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+[data-k3-slot-top] i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent);
+}
+
+[data-k3-slot-top] b {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c);
+}
+
+[data-k3-slot-top] small {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-slot-name] {
+  overflow: hidden;
+  align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-k3-slot][data-state="free"] i {
+  background: var(--border);
+  box-shadow: none;
+}
+
+[data-k3-slot][data-state="free"] b {
+  opacity: 0.4;
+}
+
+[data-k3-slot][data-state="free"] [data-k3-slot-name] {
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+[data-k3-slot-meter] {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+
+[data-k3-bars] {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 3px;
+}
+
+[data-k3-bars] i {
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted-foreground) 16%, transparent);
+}
+
+[data-k3-bars] i[data-on] {
+  background: var(--c);
+}
+
+[data-k3-slot-detail] {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 12px;
+  background: var(--card);
+}
+
+[data-k3-slot-detail] header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-k3-slot-big] {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+
+[data-k3-slot-detail] h4 {
+  margin-bottom: 3px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+[data-k3-slot-pill] {
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+
+[data-k3-slot-detail] h5 {
+  margin-bottom: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--muted-foreground);
+}
+
+[data-k3-slot-up],
+[data-k3-slot-facts] {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 7px 8px;
+  align-items: center;
+}
+
+[data-k3-slot-detail] dt {
+  color: var(--muted-foreground);
+}
+
+[data-k3-slot-up] dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-k3-slot-up] dd b {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+[data-k3-slot-up] [data-k3-bars] i {
+  height: 6px;
+  border-radius: 3px;
+}
+
+[data-k3-slot-facts] dd {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-k3-slot-facts] dd[data-mono] {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+[data-k3-slot-facts] dd[data-none] {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+[data-k3-slot-detail] footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+[data-k3-rack-legend] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-rack-legend] [data-state]::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--c);
+  content: "";
+}
+
+[data-k3-rack-legend] span:last-child {
+  margin-left: auto;
 }
