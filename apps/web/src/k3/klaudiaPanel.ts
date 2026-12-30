@@ -202,6 +202,14 @@ export interface KlaudiaPull {
   readonly key?: string | null;
   /** For how many checks in a row it has been in that state. */
   readonly streak?: number;
+  /** Who was asked to review it and has not yet, by GitHub login. */
+  readonly requested?: readonly string[];
+  /** When its requested reviewers were last nudged by Slack DM, and how often so far. */
+  readonly nudged?: {
+    readonly time: string;
+    readonly logins: readonly string[];
+    readonly count: number;
+  } | null;
   /** The thread that state was handed to, and when. */
   readonly asked?: {
     readonly thread: string;
@@ -228,6 +236,19 @@ export const claimKlaudiaPulls = (keys: readonly string[], thread: string, title
     method: "POST",
     headers: { "X-K3": "1" },
     body: JSON.stringify({ keys, thread, title }),
+  });
+
+export interface KlaudiaNudgeResult {
+  readonly sent: readonly { readonly name: string; readonly refs: readonly string[] }[];
+  readonly skipped: readonly { readonly ref: string; readonly why: string }[];
+}
+
+/** Sends the requested reviewers of these pull requests another nudge by Slack DM, now. */
+export const nudgeKlaudiaPulls = (urls: readonly string[]) =>
+  request<KlaudiaNudgeResult>("/api/pulls/nudge", {
+    method: "POST",
+    headers: { "X-K3": "1" },
+    body: JSON.stringify({ urls }),
   });
 
 /** Gives states back when their message could not be sent. */

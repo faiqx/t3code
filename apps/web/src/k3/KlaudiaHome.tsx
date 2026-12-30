@@ -2,7 +2,7 @@
 // K3: the kontrol dashboard, the overlay's first page: what needs Faiq, the sessions at work,
 // the automation and the worktree slots, with Klaudia's face following how things stand.
 // It only reads; every row leads to the thread or the view that holds the thing itself.
-import { BotIcon, TimerIcon } from "lucide-react";
+import { BellRingIcon, BotIcon, TimerIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
@@ -21,9 +21,12 @@ import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
 import type { TeardownRequest } from "./klaudiaTeardown";
+import { nudgeKlaudiaPulls } from "./klaudiaPanel";
 import { klaudiaPullsStore } from "./klaudiaPullsStore";
 import { KlaudiaRack, threadForSlot } from "./KlaudiaWorktrees";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
+
+import { toastManager } from "~/components/ui/toast";
 
 import "./k3.css";
 
@@ -37,6 +40,38 @@ const caption = (now: number) => {
 
 // As many of the latest notes as the inbox card lists; the rest are in the inbox itself.
 const INBOX_ROWS = 20;
+
+/** Sends the reviewers another nudge and says who got one. Resolves to whether any was sent. */
+async function sendNudge(urls: readonly string[]): Promise<boolean> {
+  try {
+    const { sent, skipped } = await nudgeKlaudiaPulls(urls);
+    if (sent.length > 0) {
+      toastManager.add({
+        type: "success",
+        title: `Nudged ${sent.map((entry) => entry.name).join(", ")}`,
+        ...(skipped.length > 0
+          ? { description: skipped.map((entry) => `${entry.ref}: ${entry.why}`).join("; ") }
+          : {}),
+      });
+      await klaudiaPullsStore.refresh();
+      return true;
+    }
+    toastManager.add({
+      type: "error",
+      title: "Nobody was nudged",
+      description:
+        skipped.map((entry) => `${entry.ref}: ${entry.why}`).join("; ") ||
+        "None of them is waiting for a first review any more.",
+    });
+  } catch (error) {
+    toastManager.add({
+      type: "error",
+      title: "Could not nudge",
+      description: error instanceof Error ? error.message : String(error),
+    });
+  }
+  return false;
+}
 
 export function Need({
   need,
@@ -88,6 +123,25 @@ export function Need({
           {left > 0
             ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
             : "Address it"}
+        </button>
+      ) : null}
+      {onAddress && need.nudge ? (
+        <button
+          type="button"
+          data-k3-address
+          aria-label={`Nudge: ${need.title}`}
+          disabled={left > 0}
+          onClick={() => {
+            klaudiaAddressStore.rest(need.key, now);
+            void sendNudge(need.nudge ?? []).then((sent) =>
+              sent ? undefined : klaudiaAddressStore.wake(need.key),
+            );
+          }}
+        >
+          {left > 0 ? <TimerIcon /> : <BellRingIcon />}
+          {left > 0
+            ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
+            : "Nudge"}
         </button>
       ) : null}
     </li>

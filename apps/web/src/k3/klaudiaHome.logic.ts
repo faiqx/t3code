@@ -174,6 +174,11 @@ export interface HomeNeed {
    * Faiq can give, which the row already leads to.
    */
   readonly address?: string;
+  /**
+   * The pull requests whose requested reviewers can be sent another nudge, by address. The
+   * check nudges each one once on its own; after that it is Faiq's click.
+   */
+  readonly nudge?: readonly string[];
 }
 
 const INBOX = "the K3 inbox (GET http://127.0.0.1:3791/api/notifications)";
@@ -201,6 +206,8 @@ const NUDGE = [
 ].join("\n");
 /** A pull request waits this long for a re-check before the dashboard asks about it. */
 const RECHECK_AFTER = 2 * 60 * 60_000;
+/** How long a pull request waits for a first review, and after a nudge, before it is Faiq's. */
+const REVIEW_AFTER = 3 * 3_600_000;
 
 const names = (titles: readonly string[]) =>
   titles.length <= 2
@@ -392,6 +399,34 @@ export function homeNeeds(input: {
         detail: `${ci[0]?.ref}${ci.length > 1 ? ` and ${ci.length - 1} more` : ""} · ${whose(ci)}`,
         target,
         address: `The open pull requests check of ${asOf} lists these with failing checks or a conflict, ${unowned(ci)}:\n${ci.map((pull) => line(pull, `: ${failing(pull)}`)).join("\n")}\n\nRead each one's checks as they stand now and leave out any that is green again. PR Size Walkthrough, Vercel and cancelled checks do not count.\n\nFor each failing check read the log. If it is flaky (red on the base branch too, or outside what the diff touches), re-run the failed jobs once and say so.\nIf the diff caused it, or it conflicts: first look for the thread that opened it (t3_thread_search for the number and the branch) and, if you find one, send it the failing check and the line that fails with t3_thread_send and ask it to fix it. If no thread owns it, fix it yourself in its worktree (wt new on the branch if it is gone) and push.\n\nTell me per pull request what failed, why, and whom you nudged or what you did.`,
+      });
+    }
+
+    // Never reviewed: the check nudges the requested reviewers once, three hours after the
+    // pull request was opened. Left for Faiq is what was nudged three hours ago and is still
+    // unreviewed, and what has nobody to nudge.
+    const old = (pull: KlaudiaPull) => now - time(pull.since) >= REVIEW_AFTER;
+    const nudged = of("waiting").filter(
+      (pull) => pull.nudged && now - time(pull.nudged.time) >= REVIEW_AFTER,
+    );
+    const nobody = of("waiting").filter(
+      (pull) => old(pull) && pull.requested !== undefined && pull.requested.length === 0,
+    );
+    const unreviewed = [...nudged, ...nobody];
+    if (unreviewed.length > 0) {
+      needs.push({
+        key: "unreviewed",
+        mark: String(unreviewed.length),
+        hot: false,
+        title: "Waiting for review",
+        detail: `${unreviewed[0]?.ref}${unreviewed.length > 1 ? ` and ${unreviewed.length - 1} more` : ""} · ${[
+          nudged.length > 0 ? `${nudged.length} nudged` : "",
+          nobody.length > 0 ? `${nobody.length} without a reviewer` : "",
+        ]
+          .filter(Boolean)
+          .join(", ")}`,
+        target,
+        ...(nudged.length > 0 ? { nudge: nudged.map((pull) => pull.url) } : {}),
       });
     }
 

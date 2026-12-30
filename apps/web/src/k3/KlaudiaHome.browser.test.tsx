@@ -210,6 +210,35 @@ const BODIES: Record<string, unknown> = {
         streak: 1,
         asked: null,
       },
+      // Nudged four hours ago and still unreviewed; the second was nudged an hour ago.
+      {
+        group: "waiting",
+        ref: "clinic-os#11916",
+        url: "https://github.com/noscai/clinic-os/pull/11916",
+        title: "t",
+        since: new Date(NOW - 8 * 3_600_000).toISOString(),
+        reviewers: [],
+        requested: ["ramaardanaa"],
+        nudged: {
+          time: new Date(NOW - 4 * 3_600_000).toISOString(),
+          logins: ["ramaardanaa"],
+          count: 1,
+        },
+      },
+      {
+        group: "waiting",
+        ref: "clinic-os#11926",
+        url: "https://github.com/noscai/clinic-os/pull/11926",
+        title: "t",
+        since: new Date(NOW - 5 * 3_600_000).toISOString(),
+        reviewers: [],
+        requested: ["ramaardanaa"],
+        nudged: {
+          time: new Date(NOW - 3_600_000).toISOString(),
+          logins: ["ramaardanaa"],
+          count: 1,
+        },
+      },
       // Addressed three hours ago and nobody came back; the other one only twenty minutes ago.
       {
         group: "recheck",
@@ -307,7 +336,7 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("img", { name: "Klaudia: something is wrong" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("heading", { name: "Morning, Faiq. Eight things need you." }))
+      .element(screen.getByRole("heading", { name: "Morning, Faiq. Nine things need you." }))
       .toBeVisible();
     await expect.element(screen.getByText("Everything else is moving on its own.")).toBeVisible();
 
@@ -365,6 +394,10 @@ describe("KlaudiaHome", () => {
     await expect.element(degraded).toBeDisabled();
     await expect.element(degraded).toHaveTextContent("10 min");
 
+    await expect.element(needs.getByText("clinic-os#11916 · 1 nudged")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Nudge: Waiting for review" }))
+      .toBeVisible();
     // Only the pull request no thread took is left; the one handed over and the one seen once are not.
     await expect.element(needs.getByText("clinic-os#11843 · 1 with no thread")).toBeVisible();
     await expect.element(needs.getByText(/Review.? to address/)).not.toBeInTheDocument();
