@@ -60,7 +60,7 @@
   --k3-pink: #db2777;
   --k3-green: #10b981;
   --k3-line: color-mix(in srgb, var(--k3-teal) 22%, var(--border));
-  padding: 16px;
+  padding: 16px 28px 24px;
   font-size: 13px;
   background:
     radial-gradient(

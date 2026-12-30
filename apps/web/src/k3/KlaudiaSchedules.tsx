@@ -207,7 +207,7 @@ export function KlaudiaSchedules() {
       {state.actionError ? (
         <p className="border-b px-6 py-2 text-xs text-destructive">{state.actionError}</p>
       ) : null}
-      <div className="shrink-0 overflow-auto px-3">
+      <div className="shrink-0 overflow-auto px-6">
         <Table>
           <TableHeader>
             <TableRow>

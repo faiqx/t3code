@@ -155,7 +155,7 @@ function Detail({
   onDelete: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
       <div className="flex items-center gap-2">
         <Button size="xs" variant="ghost" onClick={onBack}>
           <ArrowLeftIcon />
@@ -329,7 +329,7 @@ export function KlaudiaInbox() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
       {/* One bar of fixed height: the filters, or, once rows are selected, what to do with them. */}
       <div
         className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg pr-2"

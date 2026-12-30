@@ -217,7 +217,7 @@ export function KlaudiaWorktrees<T extends WorktreeThread>({
   const lowDisk = data.disk_free_gb !== null && data.disk_free_gb < data.min_free_gb;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
       <div className="flex flex-wrap gap-1" role="img" aria-label="The slots, by number">
         {Array.from({ length: data.total }, (_, slot) => (
           <span key={slot} className="flex w-8 justify-center">
