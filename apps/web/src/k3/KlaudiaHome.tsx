@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { K3Button } from "./K3Button";
+import { K3Tag } from "./K3Tag";
 import type { KlaudiaView } from "./klaudiaChatStore";
 import {
   homeMood,
@@ -293,7 +294,15 @@ export function KlaudiaHome<T extends HomeThread>({
                     <i data-k3-dot={row.state} />
                     <span data-k3-name>{row.thread.title}</span>
                     <span>
-                      {row.note ? <span data-k3-pill={row.state}>{row.note}</span> : null}
+                      {row.note ? (
+                        <K3Tag
+                          tone={
+                            row.state === "waiting" ? "wait" : row.state === "error" ? "bad" : "run"
+                          }
+                        >
+                          {row.note}
+                        </K3Tag>
+                      ) : null}
                     </span>
                     <span data-k3-when>
                       {row.since === null

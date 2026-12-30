@@ -4,7 +4,6 @@
 import { PauseIcon, PlayIcon, ScrollTextIcon, StepForwardIcon } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { Badge } from "~/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
 import {
@@ -17,6 +16,7 @@ import {
 } from "~/components/ui/table";
 
 import { K3Button } from "./K3Button";
+import { K3Tag } from "./K3Tag";
 import type { KlaudiaSchedule, KlaudiaScheduleAction, KlaudiaScheduleLog } from "./klaudiaPanel";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
@@ -26,15 +26,15 @@ const CONFIRM_MS = 4_000;
 function StateBadge({ schedule }: { schedule: KlaudiaSchedule }) {
   if (schedule.state === "running") {
     return (
-      <Badge variant="info">
+      <K3Tag tone="run">
         <Spinner />
         Running
-      </Badge>
+      </K3Tag>
     );
   }
-  if (schedule.state === "paused") return <Badge variant="warning">Paused</Badge>;
-  if (schedule.failed) return <Badge variant="error">Last run failed</Badge>;
-  return <Badge variant="outline">Waiting</Badge>;
+  if (schedule.state === "paused") return <K3Tag tone="wait">Paused</K3Tag>;
+  if (schedule.failed) return <K3Tag tone="bad">Last run failed</K3Tag>;
+  return <K3Tag>Waiting</K3Tag>;
 }
 
 function ScheduleRow({

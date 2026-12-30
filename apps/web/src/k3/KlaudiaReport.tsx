@@ -3,6 +3,8 @@
 // on fixed columns (what it is, its title, its state, its age or a link), worst group first.
 import type { KlaudiaReport as Report, KlaudiaReportRow } from "./klaudiaPanel";
 
+import { K3Tag } from "./K3Tag";
+
 import "./k3.css";
 
 function Row({ row }: { row: KlaudiaReportRow }) {
@@ -20,7 +22,9 @@ function Row({ row }: { row: KlaudiaReportRow }) {
         {row.sub ? <small className="wrap-anywhere">{row.sub}</small> : null}
       </span>
       <span>
-        {row.pill ? <span data-k3-tone-pill={row.tone ?? "muted"}>{row.pill}</span> : null}
+        {row.pill ? (
+          <K3Tag tone={row.tone === "muted" || !row.tone ? "idle" : row.tone}>{row.pill}</K3Tag>
+        ) : null}
       </span>
       {row.actionUrl ? (
         <a data-k3-go href={row.actionUrl} target="_blank" rel="noreferrer noopener">

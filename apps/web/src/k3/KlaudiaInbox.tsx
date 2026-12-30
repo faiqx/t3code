@@ -6,10 +6,17 @@ import {
   ArrowLeftIcon,
   BellOffIcon,
   BellRingIcon,
+  BotIcon,
+  BugIcon,
   CheckCheckIcon,
   ChevronRightIcon,
+  ListChecksIcon,
+  type LucideIcon,
   MailIcon,
   MailOpenIcon,
+  MegaphoneIcon,
+  ScanSearchIcon,
+  SirenIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -24,10 +31,10 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
-import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 
 import { K3Button } from "./K3Button";
+import { K3Tag } from "./K3Tag";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
@@ -38,12 +45,24 @@ import { KlaudiaReport } from "./KlaudiaReport";
 import { clockTime, dayLabel } from "./klaudiaTime";
 
 // A colour per automation, so a row can be placed without reading it.
-const TONE: Record<string, "info" | "warning" | "success" | "error"> = {
-  review: "info",
-  "bug-clock": "warning",
-  "open-prs": "success",
-  "on-call": "error",
+// Where a note came from is a category, not a state: a grey tag, told apart by its icon.
+const SOURCE_ICON: Record<string, LucideIcon> = {
+  review: ScanSearchIcon,
+  "bug-clock": BugIcon,
+  "open-prs": ListChecksIcon,
+  "on-call": SirenIcon,
+  standup: MegaphoneIcon,
 };
+
+function Source({ item }: { item: KlaudiaNotification }) {
+  const Icon = SOURCE_ICON[item.source] ?? BotIcon;
+  return (
+    <K3Tag>
+      <Icon />
+      {item.sourceLabel}
+    </K3Tag>
+  );
+}
 
 function Line({ line }: { line: KlaudiaNotificationLine }) {
   return (
@@ -113,7 +132,7 @@ function Row({
           {clockTime(item.time, new Date(item.time).getTime())}
         </span>
         <span className="flex w-40 shrink-0">
-          <Badge variant={TONE[item.source] ?? "outline"}>{item.sourceLabel}</Badge>
+          <Source item={item} />
         </span>
         <span
           className="min-w-0 flex-1 truncate data-unread:font-medium"
@@ -157,7 +176,7 @@ function Detail({
           <ArrowLeftIcon />
           Inbox
         </K3Button>
-        <Badge variant={TONE[item.source] ?? "outline"}>{item.sourceLabel}</Badge>
+        <Source item={item} />
         <span className="text-xs text-muted-foreground">
           {dayLabel(item.time, now)}, {clockTime(item.time, new Date(item.time).getTime())}
         </span>
