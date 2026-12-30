@@ -285,8 +285,8 @@ export function KlaudiaChatHost() {
               </Button>
             </div>
             {/* What belongs to the view on screen sits under the row of views, so that row
-                never moves when the view changes. */}
-            <div className="flex h-6 items-center gap-1">
+                never moves when the view changes. The dashboard has nothing to put there. */}
+            <div className={view === "home" ? "hidden" : "flex h-6 items-center gap-1"}>
               {view === "chat" ? (
                 <>
                   <Button size="xs" variant="ghost" onClick={openFull}>
