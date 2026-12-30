@@ -12,6 +12,7 @@ import {
   ExternalLinkIcon,
   MessageCircleIcon,
   PinOffIcon,
+  SlackIcon,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
@@ -43,6 +44,7 @@ import { KlaudiaHome } from "./KlaudiaHome";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { KlaudiaPulls, useKlaudiaPullsSummary } from "./KlaudiaPulls";
+import { KlaudiaSlack, useKlaudiaSlackOpen, useKlaudiaSlackSummary } from "./KlaudiaSlack";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
@@ -196,6 +198,19 @@ function PullsView() {
   return <KlaudiaPulls threads={threads} onAddress={useAddressNeed(klaudiaProjectId)} />;
 }
 
+function SlackView() {
+  const threads = useHomeThreads();
+  const { thread: klaudia } = useSyncExternalStore(
+    klaudiaChatStore.subscribe,
+    klaudiaChatStore.getSnapshot,
+  );
+  const klaudiaProjectId =
+    threads.find(
+      (thread) => thread.environmentId === klaudia?.environmentId && thread.id === klaudia.threadId,
+    )?.projectId ?? null;
+  return <KlaudiaSlack onAddress={useAddressNeed(klaudiaProjectId)} />;
+}
+
 // Always there, whatever is on screen: a pull request's review or failing checks go to the
 // thread that owns it as soon as the check has confirmed them.
 function PullDispatch() {
@@ -229,6 +244,8 @@ export function KlaudiaChatHost() {
   const schedulesSummary = useKlaudiaSchedulesSummary();
   const inboxSummary = useKlaudiaInboxSummary();
   const pullsSummary = useKlaudiaPullsSummary();
+  const slackSummary = useKlaudiaSlackSummary();
+  const slackOpen = useKlaudiaSlackOpen();
   const { unread } = useSyncExternalStore(
     klaudiaInboxStore.subscribe,
     klaudiaInboxStore.getSnapshot,
@@ -338,6 +355,23 @@ export function KlaudiaChatHost() {
               >
                 <PullRequestGlyph.pullRequest />
               </Button>
+              <div className="relative">
+                <Button
+                  size="icon-sm"
+                  variant={view === "slack" ? "default" : "ghost"}
+                  aria-label="Slack"
+                  onClick={() => klaudiaChatStore.show("slack")}
+                >
+                  <SlackIcon />
+                </Button>
+                {slackOpen > 0 ? (
+                  <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
+                    <Badge size="sm" variant="destructive">
+                      {slackOpen > 99 ? "99+" : slackOpen}
+                    </Badge>
+                  </span>
+                ) : null}
+              </div>
             </div>
             {/* What belongs to the view on screen sits under the row of views, so that row
                 never moves when the view changes. The dashboard has nothing to put there. */}
@@ -365,7 +399,9 @@ export function KlaudiaChatHost() {
                       ? schedulesSummary
                       : view === "pulls"
                         ? pullsSummary
-                        : null}
+                        : view === "slack"
+                          ? slackSummary
+                          : null}
                 </span>
               )}
             </div>
@@ -381,6 +417,7 @@ export function KlaudiaChatHost() {
           {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
           {shown && view === "pulls" ? <PullsView /> : null}
+          {shown && view === "slack" ? <SlackView /> : null}
         </SheetPopup>
       </Sheet>
     </>

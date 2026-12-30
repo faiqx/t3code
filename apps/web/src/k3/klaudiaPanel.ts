@@ -265,3 +265,46 @@ export const releaseKlaudiaPulls = (keys: readonly string[]) =>
   });
 
 export const fetchKlaudiaWorktrees = () => request<KlaudiaWorktrees>("/api/worktrees");
+
+/** One Slack message for Faiq (several, when the sender wrote again), with Klaudia's draft. */
+export interface KlaudiaMention {
+  readonly id: string;
+  /** "DM", "group DM" or "#channel". */
+  readonly where: string;
+  readonly direct: boolean;
+  readonly thread: boolean;
+  readonly name: string;
+  readonly first: string;
+  readonly messages: readonly { readonly ts: string; readonly text: string }[];
+  readonly permalink: string | null;
+  readonly time: string;
+  readonly state: "drafting" | "ready" | "failed" | "answered" | "dismissed";
+  readonly draft: string | null;
+  /** What the draft rests on, in a sentence or two. */
+  readonly found: string | null;
+  /** The draft run thinks it needs real work before a proper answer. */
+  readonly wants_thread: boolean;
+  /** Counts up with every new draft, so an edit of an older draft is not shown on a newer one. */
+  readonly gen: number;
+  readonly answered: {
+    readonly time: string;
+    readonly by: "k3" | "slack";
+    readonly text: string;
+  } | null;
+  /** Put aside by the draft run itself: the message needs no answer. */
+  readonly auto?: boolean | null;
+}
+
+export const fetchKlaudiaSlack = () => request<{ items: readonly KlaudiaMention[] }>("/api/slack");
+
+/** Sends the reply as Faiq, puts the entry aside, brings it back, or has it drafted again. */
+export const sendKlaudiaSlack = (
+  action: "send" | "dismiss" | "restore" | "redraft",
+  id: string,
+  text?: string,
+) =>
+  request<{ ok: true }>(`/api/slack/${action}`, {
+    method: "POST",
+    headers: { "X-K3": "1" },
+    body: JSON.stringify(text === undefined ? { id } : { id, text }),
+  });

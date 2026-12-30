@@ -6,7 +6,7 @@ import { klaudiaInboxStore } from "./klaudiaInboxStore";
 
 const STORAGE_KEY = "k3.klaudiaThread";
 
-export type KlaudiaView = "home" | "chat" | "inbox" | "schedules" | "pulls";
+export type KlaudiaView = "home" | "chat" | "inbox" | "schedules" | "pulls" | "slack";
 
 export interface KlaudiaChatSnapshot {
   readonly thread: ScopedThreadRef | null;
