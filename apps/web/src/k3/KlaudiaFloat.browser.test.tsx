@@ -149,6 +149,53 @@ const BODIES: Record<string, unknown> = {
       },
     ],
   },
+  "/api/pulls": {
+    time: new Date(NOW - 7 * 60_000).toISOString(),
+    report: { title: "5 open pull requests", groups: [] },
+    pulls: [
+      {
+        group: "ready",
+        ref: "clinic-os#11857",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: ["ramaardanaa"],
+      },
+      {
+        group: "ready",
+        ref: "clinic-os-admin#12537",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: [],
+      },
+      {
+        group: "ci",
+        ref: "clinic-os#11843",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: [],
+      },
+      // Addressed three hours ago and nobody came back; the other one only twenty minutes ago.
+      {
+        group: "recheck",
+        ref: "clinic-os#11899",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 3 * 3_600_000).toISOString(),
+        reviewers: ["ramaardanaa"],
+      },
+      {
+        group: "recheck",
+        ref: "clinic-os#11900",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 20 * 60_000).toISOString(),
+        reviewers: ["ericjchang"],
+      },
+    ],
+  },
   "/api/worktrees": {
     total: 20,
     used: 2,
@@ -215,12 +262,14 @@ describe("KlaudiaFloat", () => {
     using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
 
     // The worktree slots are the dashboard's, so the degraded slot is not counted here.
-    const box = screen.getByRole("region", { name: "Klaudia: 5 things need you" });
+    const box = screen.getByRole("region", { name: "Klaudia: 7 things need you" });
     await expect.element(box).toBeVisible();
-    await expect.element(box.getByRole("heading", { name: "Five things need you." })).toBeVisible();
+    await expect
+      .element(box.getByRole("heading", { name: "Seven things need you." }))
+      .toBeVisible();
     await expect.element(box.getByText("something is wrong")).toBeVisible();
     await expect.element(box.getByText(/3 running · 1 waiting · 1 stopped/)).toBeVisible();
-    // Four rows at most; the fifth is behind "and 1 more", on the dashboard.
+    // Four rows at most; the rest are behind "and 3 more", on the dashboard.
     const needs = box.getByRole("list", { name: "Needs you" });
     await expect.element(needs.getByRole("listitem")).toHaveLength(4);
     await expect.element(needs.getByText("Bug deadline at 16:26")).toBeVisible();
@@ -229,7 +278,7 @@ describe("KlaudiaFloat", () => {
     }
     await needs.getByText("A session is waiting for your answer").click();
     expect(threadsOpened).toEqual(["setup"]);
-    await box.getByRole("button", { name: "and 1 more" }).click();
+    await box.getByRole("button", { name: "and 3 more" }).click();
     expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "home" });
     await box.getByRole("button", { name: "Klaudia's inbox, 2 unread" }).click();
     expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "inbox" });
@@ -239,7 +288,7 @@ describe("KlaudiaFloat", () => {
     // Folded away it is her face and the count; a click brings the box back.
     await box.getByRole("button", { name: "Fold Klaudia away" }).click();
     await expect.element(box).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Klaudia: 5 things need you" }).click();
+    await screen.getByRole("button", { name: "Klaudia: 7 things need you" }).click();
     await expect.element(box).toBeVisible();
 
     klaudiaChatStore.setThread(null);

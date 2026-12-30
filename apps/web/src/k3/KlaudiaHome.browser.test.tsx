@@ -149,6 +149,53 @@ const BODIES: Record<string, unknown> = {
       },
     ],
   },
+  "/api/pulls": {
+    time: new Date(NOW - 7 * 60_000).toISOString(),
+    report: { title: "5 open pull requests", groups: [] },
+    pulls: [
+      {
+        group: "ready",
+        ref: "clinic-os#11857",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: ["ramaardanaa"],
+      },
+      {
+        group: "ready",
+        ref: "clinic-os-admin#12537",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: [],
+      },
+      {
+        group: "ci",
+        ref: "clinic-os#11843",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: [],
+      },
+      // Addressed three hours ago and nobody came back; the other one only twenty minutes ago.
+      {
+        group: "recheck",
+        ref: "clinic-os#11899",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 3 * 3_600_000).toISOString(),
+        reviewers: ["ramaardanaa"],
+      },
+      {
+        group: "recheck",
+        ref: "clinic-os#11900",
+        url: "u",
+        title: "t",
+        since: new Date(NOW - 20 * 60_000).toISOString(),
+        reviewers: ["ericjchang"],
+      },
+    ],
+  },
   "/api/worktrees": {
     total: 20,
     used: 2,
@@ -227,7 +274,7 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("img", { name: "Klaudia: something is wrong" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("heading", { name: "Morning, Faiq. Six things need you." }))
+      .element(screen.getByRole("heading", { name: "Morning, Faiq. Eight things need you." }))
       .toBeVisible();
     await expect.element(screen.getByText("Everything else is moving on its own.")).toBeVisible();
 
@@ -237,9 +284,7 @@ describe("KlaudiaHome", () => {
     await expect.element(needs.getByText("#100133 build agent: usage limit")).toBeVisible();
     await expect.element(needs.getByText("Bug deadline at 16:26")).toBeVisible();
     await expect.element(needs.getByText("You are on call today")).toBeVisible();
-    await expect
-      .element(needs.getByText("clinic-os#11857 and 1 more · as of the 10:51 report"))
-      .toBeVisible();
+    await expect.element(needs.getByText("clinic-os#11857 and 1 more · as of 10:51")).toBeVisible();
     await expect.element(needs.getByText("slot 6 p3320-rank")).toBeVisible();
 
     // Waiting first, then at work with the longest first, then the failed one; the finished
@@ -272,7 +317,7 @@ describe("KlaudiaHome", () => {
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
-    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(4);
+    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(5);
     const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
     await degraded.click();
     expect(addressed).toHaveLength(1);
@@ -290,7 +335,20 @@ describe("KlaudiaHome", () => {
     await screen
       .getByRole("button", { name: "Address it: Pull requests are approved and ready to merge" })
       .click();
-    expect(addressed[1]).toContain("Could you approve <repo>#<N> again, please?");
+    expect(addressed[1]).toContain("Nudge nobody");
+    // Only the one that has waited more than two hours is chased, with its reviewer named.
+    await expect
+      .element(needs.getByText("A pull request is addressed and waiting for a re-check"))
+      .toBeVisible();
+    await expect.element(needs.getByText("A pull request has failing CI to address")).toBeVisible();
+    await screen
+      .getByRole("button", {
+        name: "Address it: A pull request is addressed and waiting for a re-check",
+      })
+      .click();
+    expect(addressed[2]).toContain("- clinic-os#11899, reviewed by ramaardanaa");
+    expect(addressed[2]).not.toContain("clinic-os#11900");
+    expect(addressed[2]).toContain("Could you take another look at <repo>#<N>, please?");
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });

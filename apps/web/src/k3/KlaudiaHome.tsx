@@ -21,6 +21,7 @@ import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
 import type { TeardownRequest } from "./klaudiaTeardown";
+import { klaudiaPullsStore } from "./klaudiaPullsStore";
 import { KlaudiaRack, threadForSlot } from "./KlaudiaWorktrees";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 
@@ -115,6 +116,7 @@ export function KlaudiaHome<T extends HomeThread>({
     klaudiaWorktreesStore.subscribe,
     klaudiaWorktreesStore.getSnapshot,
   );
+  const pulls = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
   // The stores read the clock when they refresh; the freshest of them is "now" here.
   const now = Math.max(inbox.now, schedules.now, worktrees.now);
   const slots = worktrees.data?.slots ?? [];
@@ -124,6 +126,7 @@ export function KlaudiaHome<T extends HomeThread>({
     notifications: inbox.notifications,
     schedules: schedules.schedules,
     worktrees: worktrees.data,
+    pulls: pulls.data,
     slotThreads: new Map(
       slots.flatMap((slot) => {
         const owner = threadForSlot(slot, threads);

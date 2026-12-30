@@ -28,6 +28,7 @@ import {
   type HomeThread,
 } from "./klaudiaHome.logic";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
+import { klaudiaPullsStore } from "./klaudiaPullsStore";
 import { klaudiaStore } from "./klaudiaStore";
 
 const FOLD_KEY = "k3.floatFolded";
@@ -61,6 +62,7 @@ export function KlaudiaFloat<T extends HomeThread>({
   const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
   const inbox = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
   const schedules = useSyncExternalStore(klaudiaStore.subscribe, klaudiaStore.getSnapshot);
+  const pulls = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
   const now = Math.max(inbox.now, schedules.now);
   // The worktree slots are left to the dashboard: reading them every few seconds for a
   // corner mark would cost more than a degraded slot there is worth.
@@ -70,6 +72,7 @@ export function KlaudiaFloat<T extends HomeThread>({
     notifications: inbox.notifications,
     schedules: schedules.schedules,
     worktrees: null,
+    pulls: pulls.data,
     now,
   });
   const mood = homeMood({

@@ -17,6 +17,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import ChatView from "~/components/ChatView";
 import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
+import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { PoppedOutThreadState } from "~/components/ThreadPopoutHost";
 import { useOpenThreadFamily } from "~/components/ThreadRouteView";
 import { Badge } from "~/components/ui/badge";
@@ -40,6 +41,7 @@ import { KlaudiaFloat } from "./KlaudiaFloat";
 import { KlaudiaHome } from "./KlaudiaHome";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
+import { KlaudiaPulls, useKlaudiaPullsSummary } from "./KlaudiaPulls";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
@@ -199,6 +201,7 @@ export function KlaudiaChatHost() {
   const onKlaudiaThread = useOnKlaudiaThread();
   const schedulesSummary = useKlaudiaSchedulesSummary();
   const inboxSummary = useKlaudiaInboxSummary();
+  const pullsSummary = useKlaudiaPullsSummary();
   const { unread } = useSyncExternalStore(
     klaudiaInboxStore.subscribe,
     klaudiaInboxStore.getSnapshot,
@@ -299,6 +302,14 @@ export function KlaudiaChatHost() {
               >
                 <CalendarClockIcon />
               </Button>
+              <Button
+                size="icon-sm"
+                variant={view === "pulls" ? "default" : "ghost"}
+                aria-label="Pull requests"
+                onClick={() => klaudiaChatStore.show("pulls")}
+              >
+                <PullRequestGlyph.pullRequest />
+              </Button>
             </div>
             {/* What belongs to the view on screen sits under the row of views, so that row
                 never moves when the view changes. The dashboard has nothing to put there. */}
@@ -320,7 +331,13 @@ export function KlaudiaChatHost() {
                 </>
               ) : (
                 <span className="truncate px-1 text-xs text-muted-foreground">
-                  {view === "inbox" ? inboxSummary : view === "schedules" ? schedulesSummary : null}
+                  {view === "inbox"
+                    ? inboxSummary
+                    : view === "schedules"
+                      ? schedulesSummary
+                      : view === "pulls"
+                        ? pullsSummary
+                        : null}
                 </span>
               )}
             </div>
@@ -335,6 +352,7 @@ export function KlaudiaChatHost() {
           {shown && view === "home" ? <HomeView /> : null}
           {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
+          {shown && view === "pulls" ? <KlaudiaPulls /> : null}
         </SheetPopup>
       </Sheet>
     </>

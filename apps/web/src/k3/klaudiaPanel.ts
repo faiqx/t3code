@@ -174,4 +174,35 @@ export interface KlaudiaWorktrees {
   readonly min_free_gb: number;
 }
 
+export type KlaudiaPullGroup =
+  | "ready"
+  | "review"
+  | "ci"
+  | "conflict"
+  | "recheck"
+  | "running"
+  | "waiting"
+  | "draft";
+
+export interface KlaudiaPull {
+  readonly group: KlaudiaPullGroup;
+  /** "clinic-os#11857". */
+  readonly ref: string;
+  readonly url: string;
+  readonly title: string;
+  /** Since when it waits for a re-check; when it was opened for every other group. */
+  readonly since: string;
+  /** The people who have reviewed it, by GitHub login. */
+  readonly reviewers: readonly string[];
+}
+
+/** Faiq's open pull requests as the half-hourly check last wrote them. */
+export interface KlaudiaPulls {
+  readonly time: string | null;
+  readonly report: KlaudiaReport | null;
+  readonly pulls: readonly KlaudiaPull[];
+}
+
+export const fetchKlaudiaPulls = () => request<KlaudiaPulls>("/api/pulls");
+
 export const fetchKlaudiaWorktrees = () => request<KlaudiaWorktrees>("/api/worktrees");

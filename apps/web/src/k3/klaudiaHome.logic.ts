@@ -5,6 +5,9 @@
 import { KLAUDIA_KONTROL } from "./klaudiaTeardown";
 import type {
   KlaudiaNotification,
+  KlaudiaPull,
+  KlaudiaPullGroup,
+  KlaudiaPulls,
   KlaudiaSchedule,
   KlaudiaWorktree,
   KlaudiaWorktrees,
@@ -181,21 +184,23 @@ const FEEDBACK = `When you are done: if a Klaudia tool, skill or rule got in you
 // The failed-schedule request already writes to Klaudia-Kontrol, so there it is the same message.
 const FEEDBACK_SAME =
   "If a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), add it to that same message with what you ran, what happened and what you expected.";
-// The words a reviewer is nudged with, fixed here so every nudge reads the same.
+// The words a reviewer is asked back with, fixed here so every nudge reads the same.
 const NUDGE = [
-  "Never reviewed:",
-  "Hi <name>, Klaudia here. Could you review <repo>#<N>, please? It is only waiting for your approval.",
+  "Reviewed, and the comments are addressed:",
+  "Hi <name>, Klaudia here. Could you take another look at <repo>#<N>, please? Your comments are addressed.",
   "https://github.com/noscai/<repo>/pull/<N>",
   "",
-  "Approval reset by a later push:",
+  "Approved, and a later push reset the approval:",
   "Hi <name>, Klaudia here. Could you approve <repo>#<N> again, please? A later push reset your approval.",
   "https://github.com/noscai/<repo>/pull/<N>",
   "",
   "Several for the same person:",
-  "Hi <name>, Klaudia here. Could you review these, please? They are only waiting for your approval.",
+  "Hi <name>, Klaudia here. Could you take another look at these, please? Your comments are addressed.",
   "https://github.com/noscai/<repo>/pull/<N>",
   "https://github.com/noscai/<repo>/pull/<N>",
 ].join("\n");
+/** A pull request waits this long for a re-check before the dashboard asks about it. */
+const RECHECK_AFTER = 2 * 60 * 60_000;
 
 const names = (titles: readonly string[]) =>
   titles.length <= 2
@@ -209,26 +214,6 @@ const hm = (at: number) =>
     minute: "2-digit",
     hourCycle: "h23",
   }).format(at);
-
-/** Pull requests under "Approved, ready to merge" in the newest open pull requests report. */
-function approvedPulls(notifications: readonly KlaudiaNotification[]) {
-  const report = notifications.find((notification) => notification.source === "open-prs");
-  if (!report) return null;
-  const pulls: string[] = [];
-  let inside = false;
-  for (const line of report.lines) {
-    const text = line.parts.map((part) => part.text).join("");
-    if (!line.bullet && !line.indent && text.trimEnd().endsWith(":")) {
-      inside = /^approved, ready to merge/i.test(text);
-      continue;
-    }
-    if (!inside) continue;
-    for (const part of line.parts) {
-      if (part.kind === "link" && /#\d+$/.test(part.text)) pulls.push(part.text);
-    }
-  }
-  return { pulls, time: report.time };
-}
 
 /** A bug clock warning of the past day that no later pick has answered, with its deadline. */
 function bugDeadline(notifications: readonly KlaudiaNotification[], now: number) {
@@ -253,11 +238,13 @@ export function homeNeeds(input: {
   readonly notifications: readonly KlaudiaNotification[];
   readonly schedules: readonly KlaudiaSchedule[];
   readonly worktrees: KlaudiaWorktrees | null;
+  /** Faiq's open pull requests as the half-hourly check last wrote them. */
+  readonly pulls?: KlaudiaPulls | null | undefined;
   /** The thread working in a slot, by slot number, so a request about the slot can name it. */
   readonly slotThreads?: ReadonlyMap<number, { readonly title: string; readonly id: string }>;
   readonly now: number;
 }): HomeNeed[] {
-  const { sessions, notifications, schedules, worktrees, now } = input;
+  const { sessions, notifications, schedules, worktrees, pulls, now } = input;
   const needs: HomeNeed[] = [];
   const thread = (session: HomeSession) =>
     ({
@@ -331,22 +318,85 @@ export function homeNeeds(input: {
     });
   }
 
-  const approved = approvedPulls(notifications);
-  if (approved && approved.pulls.length > 0) {
-    const [first, ...rest] = approved.pulls;
-    needs.push({
-      key: "pulls",
-      mark: String(approved.pulls.length),
-      hot: false,
-      title:
-        approved.pulls.length === 1
-          ? "A pull request is approved and ready to merge"
-          : "Pull requests are approved and ready to merge",
-      detail: `${first}${rest.length > 0 ? ` and ${rest.length} more` : ""} · as of the ${hm(time(approved.time))} report`,
-      action: "Open",
-      target: { kind: "view", view: "inbox" },
-      address: `The open pull requests report of ${hm(time(approved.time))} lists these as approved and ready to merge: ${approved.pulls.join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. For one that is blocked only by a missing or reset approval, send a Slack DM to each person in its reviewer list, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me what you merged, whom you nudged, and what else blocks the rest.`,
-    });
+  if (pulls?.time) {
+    const asOf = hm(time(pulls.time));
+    const of = (group: KlaudiaPullGroup) => pulls.pulls.filter((pull) => pull.group === group);
+    const refs = (list: readonly KlaudiaPull[]) =>
+      `${list[0]?.ref}${list.length > 1 ? ` and ${list.length - 1} more` : ""} · as of ${asOf}`;
+    const target = { kind: "view", view: "pulls" } as const;
+    const one = (list: readonly KlaudiaPull[], single: string, several: string) =>
+      list.length === 1 ? single : several;
+
+    const ready = of("ready");
+    if (ready.length > 0) {
+      needs.push({
+        key: "pulls",
+        mark: String(ready.length),
+        hot: false,
+        title: one(
+          ready,
+          "A pull request is approved and ready to merge",
+          "Pull requests are approved and ready to merge",
+        ),
+        detail: refs(ready),
+        action: "Open",
+        target,
+        address: `The open pull requests check of ${asOf} lists these as approved and ready to merge: ${ready.map((pull) => pull.ref).join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. Nudge nobody: if one can no longer be merged, tell me what blocks it. Tell me what you merged and what blocks the rest.`,
+      });
+    }
+
+    const review = of("review");
+    if (review.length > 0) {
+      needs.push({
+        key: "review",
+        mark: String(review.length),
+        hot: false,
+        title: one(
+          review,
+          "A pull request has a review to address",
+          "Pull requests have a review to address",
+        ),
+        detail: refs(review),
+        action: "Open",
+        target,
+      });
+    }
+
+    const ci = [...of("ci"), ...of("conflict")];
+    if (ci.length > 0) {
+      needs.push({
+        key: "ci",
+        mark: String(ci.length),
+        hot: false,
+        title: one(
+          ci,
+          "A pull request has failing CI to address",
+          "Pull requests have failing CI to address",
+        ),
+        detail: refs(ci),
+        action: "Open",
+        target,
+      });
+    }
+
+    // Reviewed, addressed, and nobody has come back: the one state nothing else chases.
+    const left = of("recheck").filter((pull) => now - time(pull.since) >= RECHECK_AFTER);
+    if (left.length > 0) {
+      needs.push({
+        key: "recheck",
+        mark: String(left.length),
+        hot: false,
+        title: one(
+          left,
+          "A pull request is addressed and waiting for a re-check",
+          "Pull requests are addressed and waiting for a re-check",
+        ),
+        detail: refs(left),
+        action: "Open",
+        target,
+        address: `These pull requests were reviewed, the review is addressed, and nobody has come back to them for more than 2 hours (open pull requests check of ${asOf}):\n${left.map((pull) => `- ${pull.ref}, reviewed by ${pull.reviewers.join(", ") || "nobody named"}`).join("\n")}\n\nFirst check each one as it stands now. Leave out, and tell me about, any that has since been approved or reviewed again, or that still has an open thread, a failing check or a conflict that is ours to fix. For the rest, send a Slack DM to each person who reviewed it, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me whom you nudged and what you left out.`,
+      });
+    }
   }
 
   const broken = schedules.filter((schedule) => schedule.failed && schedule.state !== "running");
