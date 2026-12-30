@@ -78,11 +78,15 @@ export const fetchKlaudiaNotifications = () =>
     "/api/notifications",
   );
 
-export const markKlaudiaNotificationsRead = (id: string) =>
-  request<{ ok: true }>(`/api/notifications/read/${encodeURIComponent(id)}`, {
-    method: "POST",
-    headers: { "X-K3": "1" },
-  });
+/** Marks one entry read, or with `all` every entry up to and including it. */
+export const markKlaudiaNotificationsRead = (id: string, all = false) =>
+  request<{ ok: true }>(
+    `/api/notifications/${all ? "read-all" : "read"}/${encodeURIComponent(id)}`,
+    {
+      method: "POST",
+      headers: { "X-K3": "1" },
+    },
+  );
 
 export const deleteKlaudiaNotification = (id: string) =>
   request<{ ok: true }>(`/api/notifications/delete/${encodeURIComponent(id)}`, {

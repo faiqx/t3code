@@ -35,19 +35,6 @@ function set(next: Partial<KlaudiaInboxSnapshot>) {
   for (const listener of listeners) listener();
 }
 
-// The rows keep their unread mark until the next reading, so what is new stays visible
-// while the inbox is open; only the count drops at once.
-async function markRead() {
-  const newest = snapshot.notifications[0];
-  if (snapshot.unread === 0 || newest === undefined) return;
-  set({ unread: 0 });
-  try {
-    await markKlaudiaNotificationsRead(newest.id);
-  } catch {
-    // The next reading brings the count back, and the next opening tries again.
-  }
-}
-
 async function refresh() {
   try {
     const body = await fetchKlaudiaNotifications();
@@ -58,7 +45,6 @@ async function refresh() {
       unread: body.unread,
       now: Date.now(),
     });
-    if (viewing) await markRead();
   } catch (error) {
     set({
       status: "unreachable",
@@ -91,7 +77,34 @@ export const klaudiaInboxStore = {
     }
     await refresh();
   },
-  /** The inbox came on screen or left it. On screen, what is there counts as read. */
+  /** An entry was opened: it is read. Opening the inbox alone reads nothing. */
+  async markRead(id: string) {
+    const item = snapshot.notifications.find((entry) => entry.id === id);
+    if (!item?.unread) return;
+    const notifications = snapshot.notifications.map((entry) =>
+      entry.id === id ? { ...entry, unread: false } : entry,
+    );
+    set({ notifications, unread: Math.max(0, snapshot.unread - 1) });
+    try {
+      await markKlaudiaNotificationsRead(id);
+    } catch {
+      // The next reading shows it unread again.
+    }
+  },
+  async markAllRead() {
+    const newest = snapshot.notifications[0];
+    if (newest === undefined || snapshot.unread === 0) return;
+    set({
+      notifications: snapshot.notifications.map((entry) => ({ ...entry, unread: false })),
+      unread: 0,
+    });
+    try {
+      await markKlaudiaNotificationsRead(newest.id, true);
+    } catch {
+      // The next reading brings the marks back.
+    }
+  },
+  /** The inbox came on screen or left it; coming on screen, it is read afresh. */
   setViewing(next: boolean) {
     if (viewing === next) return;
     viewing = next;

@@ -2,7 +2,7 @@
 // K3: Klaudia's inbox, shown in her overlay. Everything her automation reported (review runs,
 // bug clock steps, the open pull requests report, on-call reminders), newest first, by day:
 // one line each, and a row opens the whole message.
-import { ArrowLeftIcon, ChevronRightIcon, Trash2Icon } from "lucide-react";
+import { ArrowLeftIcon, CheckCheckIcon, ChevronRightIcon, Trash2Icon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import {
@@ -157,8 +157,7 @@ function Detail({
 export function useKlaudiaInboxSummary(): string | null {
   const state = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
   if (state.status !== "ready") return null;
-  const fresh = state.notifications.filter((item) => item.unread).length;
-  return `${state.notifications.length} notifications · ${fresh} new`;
+  return `${state.notifications.length} notifications · ${state.unread} new`;
 }
 
 export function KlaudiaInbox() {
@@ -272,6 +271,13 @@ export function KlaudiaInbox() {
             {label}
           </Button>
         ))}
+        <div className="flex-1" />
+        {state.unread > 0 ? (
+          <Button size="xs" variant="ghost" onClick={() => void klaudiaInboxStore.markAllRead()}>
+            <CheckCheckIcon />
+            Mark all read
+          </Button>
+        ) : null}
       </div>
       {state.message ? (
         <p className="text-xs text-muted-foreground" role="status">
@@ -294,7 +300,10 @@ export function KlaudiaInbox() {
               <Row
                 key={item.id}
                 item={item}
-                onOpen={() => setOpenId(item.id)}
+                onOpen={() => {
+                  setOpenId(item.id);
+                  void klaudiaInboxStore.markRead(item.id);
+                }}
                 onDelete={() => setDeleteId(item.id)}
               />
             ))}

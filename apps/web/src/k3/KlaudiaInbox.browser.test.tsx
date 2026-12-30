@@ -80,7 +80,7 @@ function Harness() {
 }
 
 describe("KlaudiaInbox", () => {
-  it("counts what is unread on the bell, lists by day, and marks read once opened", async () => {
+  it("counts what is unread on the bell, lists by day, and reads an entry when it is opened", async () => {
     vi.setSystemTime(NOW);
     const posts: string[] = [];
     using _fetch = stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -89,10 +89,20 @@ describe("KlaudiaInbox", () => {
         posts.push(url);
         return json({ ok: true });
       }
-      const left = notifications.filter(
-        (item) => !posts.some((post) => post.endsWith(`/delete/${item.id}`)),
-      );
-      return json({ notifications: left, unread: 2, error: null });
+      // What the service would answer after the posts so far: deleted ones gone, opened ones read.
+      const left = notifications
+        .filter((item) => !posts.some((post) => post.endsWith(`/delete/${item.id}`)))
+        .map((item) => ({
+          ...item,
+          unread:
+            item.unread &&
+            !posts.some((post) => post.endsWith(`/read/${item.id}`) || post.includes("/read-all/")),
+        }));
+      return json({
+        notifications: left,
+        unread: left.filter((item) => item.unread).length,
+        error: null,
+      });
     });
     await using screen = await render(<Harness />);
     using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
@@ -124,10 +134,15 @@ describe("KlaudiaInbox", () => {
     await screen.getByRole("button", { name: "Delete", exact: true }).click();
     await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/delete\/1\.1$/));
 
-    // Opening the inbox from the bell reads it: the count goes, the newest id is sent.
-    await screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }).click();
+    // Opening an entry read it; opening the inbox reads nothing more.
+    expect(posts.some((post) => post.endsWith("/api/notifications/read/2.1"))).toBe(true);
+    await screen.getByRole("button", { name: "Klaudia's inbox, 1 unread" }).click();
+    await expect
+      .element(screen.getByRole("button", { name: "Klaudia's inbox, 1 unread" }))
+      .toBeVisible();
+    await screen.getByRole("button", { name: "Mark all read" }).click();
     await expect.element(screen.getByRole("button", { name: "Klaudia's inbox" })).toBeVisible();
-    await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/read\/3\.1$/));
+    expect(posts.at(-1)).toMatch(/\/api\/notifications\/read-all\/3\.1$/);
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
