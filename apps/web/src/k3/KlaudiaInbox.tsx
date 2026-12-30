@@ -332,7 +332,7 @@ export function KlaudiaInbox() {
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
       {/* One bar of fixed height: the filters, or, once rows are selected, what to do with them. */}
       <div
-        className="flex h-9 items-center gap-1 rounded-md pr-1"
+        className="flex h-11 items-center gap-1.5 rounded-lg pr-2"
         data-k3-selecting={selected.length > 0 ? "" : undefined}
       >
         <span className="flex pr-2 pl-2">
