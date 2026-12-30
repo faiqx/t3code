@@ -26,7 +26,6 @@ import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { K3BrandMark } from "../../k3/K3BrandMark";
 import { klaudiaChatStore } from "../../k3/klaudiaChatStore";
-import { KlaudiaDock } from "../../k3/KlaudiaDock";
 import {
   resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
@@ -109,10 +108,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
             </div>
           ) : null}
         </div>
-      </div>
-      {/* K3: Klaudia's row, between the title bar and the search. */}
-      <div className="shrink-0 px-(--sidebar-content-inset) pb-2">
-        <KlaudiaDock />
       </div>
     </>
   );

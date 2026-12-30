@@ -583,3 +583,111 @@
   background: color-mix(in srgb, #0891a6 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #0891a6 30%, transparent);
 }
+
+/* K3: Klaudia in the bottom right corner. One layer under her overlay, which covers her. */
+[data-k3-float] {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: calc(var(--z-sheet) - 2);
+}
+
+[data-k3-float-mark] {
+  --k3-mood: #10b981;
+  position: relative;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+[data-k3-float-mark][data-mood="working"] {
+  --k3-mood: #0891a6;
+}
+
+[data-k3-float-mark][data-mood="waiting"] {
+  --k3-mood: #f59e0b;
+}
+
+[data-k3-float-mark][data-mood="trouble"] {
+  --k3-mood: #db2777;
+}
+
+[data-k3-float-mark][data-mood="night"] {
+  --k3-mood: #5b6bf0;
+}
+
+[data-k3-float-face] {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 2px solid var(--k3-mood);
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--k3-mood) 22%, transparent),
+    0 8px 22px rgb(11 24 34 / 28%);
+  transition: transform 150ms ease-out;
+}
+
+[data-k3-float-mark]:hover [data-k3-float-face] {
+  transform: scale(1.06);
+}
+
+[data-k3-float-face] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  opacity: 0;
+  transition: opacity 600ms ease-in-out;
+}
+
+[data-k3-float-face] img[data-on] {
+  opacity: 1;
+}
+
+/* What needs him, said beside her face; it tucks under the circle's edge. */
+[data-k3-float-label] {
+  margin-right: -14px;
+  border: 1px solid color-mix(in srgb, var(--k3-mood) 40%, var(--border));
+  border-radius: 999px;
+  padding: 5px 22px 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 6px 18px rgb(11 24 34 / 18%);
+}
+
+[data-k3-float-count] {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid var(--background);
+  border-radius: 999px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--k3-mood);
+}
+
+[data-k3-home][data-k3-float-card] {
+  width: 360px;
+  max-width: calc(100vw - 48px);
+  padding: 4px;
+  background: none;
+}
+
+[data-k3-float-card] h2 {
+  margin-top: 0;
+  font-size: 18px;
+}

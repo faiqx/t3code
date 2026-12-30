@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -5,8 +6,8 @@ import "../index.css";
 
 import { render, stubGlobal } from "../../test/render";
 import { klaudiaChatStore } from "./klaudiaChatStore";
-import { KlaudiaDock } from "./KlaudiaDock";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
+import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import type { KlaudiaNotification } from "./klaudiaPanel";
 
 // A fixed moment, so "Today" and "Yesterday" do not depend on when the test runs.
@@ -67,12 +68,27 @@ const notifications = [
   },
 ] as KlaudiaNotification[];
 
+// The bell as the corner widget shows it: the store's unread count, and a way into the inbox.
+function Bell() {
+  const { unread } = useSyncExternalStore(
+    klaudiaInboxStore.subscribe,
+    klaudiaInboxStore.getSnapshot,
+  );
+  return (
+    <button
+      type="button"
+      aria-label={unread > 0 ? `Klaudia's inbox, ${unread} unread` : "Klaudia's inbox"}
+      onClick={() => klaudiaChatStore.show("inbox")}
+    >
+      {"bell"}
+    </button>
+  );
+}
+
 function Harness() {
   return (
     <div className="flex h-dvh flex-col">
-      <div className="w-60 bg-sidebar p-2">
-        <KlaudiaDock />
-      </div>
+      <Bell />
       <p>{useKlaudiaInboxSummary()}</p>
       <KlaudiaInbox />
     </div>

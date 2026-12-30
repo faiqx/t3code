@@ -35,6 +35,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
 import { klaudiaChatStore } from "./klaudiaChatStore";
+import { KlaudiaFloat } from "./KlaudiaFloat";
 import { KlaudiaHome } from "./KlaudiaHome";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
@@ -133,10 +134,10 @@ function WorktreesView() {
   );
 }
 
-// The dashboard with the app's threads. Subagents, side chats and workflow steps live inside
-// their parent, as in the sidebar, so only listed threads count as sessions.
-function HomeView() {
-  const threads = useQuietThreadShells(true)
+// The app's threads as the dashboard reads them. Subagents, side chats and workflow steps live
+// inside their parent, as in the sidebar, so only listed threads count as sessions.
+function useHomeThreads() {
+  return useQuietThreadShells(true)
     .filter((thread) => isListedThreadLineage(thread.lineage))
     .map((thread) => ({
       ...thread,
@@ -145,25 +146,45 @@ function HomeView() {
       backgroundAgents: thread.pendingBackgroundTasks.filter((task) => task.kind === "subagent")
         .length,
     }));
+}
+
+function useOpenHomeThread(threads: ReturnType<typeof useHomeThreads>) {
   const navigate = useNavigate();
+  return (thread: { environmentId: string; id: string }) => {
+    const found = threads.find(
+      (shell) => shell.environmentId === thread.environmentId && shell.id === thread.id,
+    );
+    if (!found) return;
+    klaudiaChatStore.close();
+    void navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams({ environmentId: found.environmentId, threadId: found.id }),
+    });
+  };
+}
+
+function HomeView() {
+  const threads = useHomeThreads();
   return (
     <KlaudiaHome
       threads={threads}
       onOpenView={(view) => klaudiaChatStore.show(view)}
-      onOpenThread={(thread) => {
-        const found = threads.find(
-          (shell) => shell.environmentId === thread.environmentId && shell.id === thread.id,
-        );
-        if (!found) return;
-        klaudiaChatStore.close();
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams({
-            environmentId: found.environmentId,
-            threadId: found.id,
-          }),
-        });
-      }}
+      onOpenThread={useOpenHomeThread(threads)}
+    />
+  );
+}
+
+// Klaudia in the corner, with the app's threads and the thread on screen.
+function FloatHost() {
+  const threads = useHomeThreads();
+  const current = useCurrentThread();
+  return (
+    <KlaudiaFloat
+      threads={threads}
+      canPin={current !== null}
+      onPin={() => (current === null ? undefined : klaudiaChatStore.setThread(current))}
+      onKlaudiaThread={useOnKlaudiaThread()}
+      onOpenThread={useOpenHomeThread(threads)}
     />
   );
 }
@@ -215,6 +236,7 @@ export function KlaudiaChatHost() {
       {/* The stock sheet backdrop is the page's own colour, which on a light theme dims
           nothing, so the grey comes from this layer just beneath the sheet. */}
       <div data-k3-dim={shown ? "on" : "off"} aria-hidden />
+      {shown ? null : <FloatHost />}
       <Sheet open={shown} onOpenChange={(next) => (next ? undefined : klaudiaChatStore.close())}>
         <SheetPopup
           side="right"

@@ -10,36 +10,16 @@ import {
   homeNeeds,
   homeSessions,
   homeWords,
-  type HomeMood,
   type HomeNeed,
   type HomeThread,
 } from "./klaudiaHome.logic";
+import { FACES, MOODS } from "./klaudiaFaces";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
-import nightUrl from "./klaudia-night.jpg";
-import quietUrl from "./klaudia-quiet.jpg";
-import troubleUrl from "./klaudia-trouble.jpg";
-import waitingUrl from "./klaudia-waiting.jpg";
-import workingUrl from "./klaudia-working.jpg";
 
 import "./k3.css";
-
-const FACES: readonly (readonly [HomeMood, string])[] = [
-  ["quiet", quietUrl],
-  ["working", workingUrl],
-  ["waiting", waitingUrl],
-  ["trouble", troubleUrl],
-  ["night", nightUrl],
-];
-const MOODS: Record<HomeMood, string> = {
-  quiet: "all quiet",
-  working: "working",
-  waiting: "waiting for you",
-  trouble: "something is wrong",
-  night: "night watch",
-};
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const two = (value: number) => String(value).padStart(2, "0");
@@ -50,7 +30,7 @@ const caption = (now: number) => {
 };
 const gb = (bytes: number) => Math.round(bytes / 1024 ** 3);
 
-function Need({ need, onGo }: { need: HomeNeed; onGo: () => void }) {
+export function Need({ need, onGo }: { need: HomeNeed; onGo: () => void }) {
   return (
     <li>
       <button type="button" data-k3-need onClick={onGo}>
