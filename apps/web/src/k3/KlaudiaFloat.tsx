@@ -145,7 +145,7 @@ export function KlaudiaFloat<T extends HomeThread>({
           </button>
           <div className="flex min-w-0 flex-1 flex-col">
             <b data-k3-wordmark className="self-start text-sm font-extrabold tracking-tight">
-              {"klaudia"}
+              {"Hey Faiq,"}
             </b>
             <span className="truncate text-xs text-muted-foreground">{MOODS[mood]}</span>
           </div>
