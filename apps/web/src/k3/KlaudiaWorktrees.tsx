@@ -64,17 +64,23 @@ export interface WorktreeThread {
   readonly worktreePath: string | null;
   readonly updatedAt: string;
   readonly archivedAt?: string | null | undefined;
+  /** Its agents' threads. A worktree an agent made belongs to the thread that sent the agent. */
+  readonly agentIds?: readonly string[] | undefined;
 }
 
 /**
- * The thread that works in `slot`: one running in its folder, else one on its branch, else
- * one whose title names its ticket or its slug. Among equals the latest one touched wins.
+ * The thread that works in `slot`: the one `wt new` noted when it made the worktree (itself
+ * or one of its agents), which holds even after the thread is archived. Failing that, a guess:
+ * one running in its folder, else one on its branch, else one whose title names its ticket or
+ * its slug. Among equals the latest one touched wins.
  */
 export function threadForSlot<T extends WorktreeThread>(
   slot: KlaudiaWorktree,
   threads: readonly T[],
 ): T | null {
+  const maker = slot.thread_id ?? null;
   const score = (thread: T) => {
+    if (maker !== null && (thread.id === maker || thread.agentIds?.includes(maker))) return 5;
     if (thread.archivedAt) return 0;
     const title = thread.title.toLowerCase();
     if (thread.worktreePath?.includes(`/worktrees/${slot.slug}`)) return 4;
@@ -151,7 +157,13 @@ function Detail<T extends WorktreeThread>({
         <dt>Ticket</dt>
         <dd data-none={slot.ticket ? undefined : ""}>{slot.ticket ?? "none"}</dd>
         <dt>Thread</dt>
-        <dd data-none={thread ? undefined : ""}>{thread ? thread.title : "none linked"}</dd>
+        <dd data-none={thread ? undefined : ""}>
+          {thread
+            ? thread.title
+            : slot.started_by
+              ? `none · started by ${slot.started_by}`
+              : "none linked"}
+        </dd>
       </dl>
       <footer>
         {thread ? (

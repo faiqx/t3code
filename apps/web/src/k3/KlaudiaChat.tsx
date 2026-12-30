@@ -115,10 +115,20 @@ function KlaudiaChatPane({
 // The app's threads as the dashboard reads them. Subagents, side chats and workflow steps live
 // inside their parent, as in the sidebar, so only listed threads count as sessions.
 function useHomeThreads() {
-  return useQuietThreadShells(true)
+  const all = useQuietThreadShells(true);
+  // Each thread's agents, by the thread they answer to in the end.
+  const agents = new Map<string, string[]>();
+  for (const thread of all) {
+    if (isListedThreadLineage(thread.lineage)) continue;
+    const of = agents.get(thread.lineage.rootThreadId) ?? [];
+    of.push(thread.id);
+    agents.set(thread.lineage.rootThreadId, of);
+  }
+  return all
     .filter((thread) => isListedThreadLineage(thread.lineage))
     .map((thread) => ({
       ...thread,
+      agentIds: agents.get(thread.id) ?? [],
       // An orchestrator waiting for its agents is reported as idle; it is still at work.
       holdsBackgroundWork: threadFollowsConnection(thread),
       backgroundAgents: thread.pendingBackgroundTasks.filter((task) => task.kind === "subagent")

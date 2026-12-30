@@ -42,12 +42,13 @@ const threads = [
   thread({ id: "old", title: "CU-1amx919wwp2 first try", updatedAt: "2026-12-28T10:00:00.000Z" }),
   thread({ id: "favorites", title: "CU-1amx919wwp2 Letter favorites" }),
   thread({ id: "retry", title: "Bulk retry", branch: "CU-1amx919vc1v-bulk-retry" }),
+  thread({ id: "runner", title: "Bug Runner", agentIds: ["agent-of-runner"] }),
 ];
 const opened: string[] = [];
 
 const DATA: KlaudiaWorktrees = {
   total: 20,
-  used: 3,
+  used: 5,
   slots: [
     slot({}),
     slot({
@@ -57,6 +58,25 @@ const DATA: KlaudiaWorktrees = {
       ticket: "1amx919vc1v",
       be_up: false,
       fe_up: false,
+    }),
+    // No title, branch or folder names it: the thread whose agent made the worktree owns it.
+    slot({
+      slug: "ready-bugs-pick",
+      slot: 9,
+      branch: "cherry-pick/30-12-2026-main-ready-bugs",
+      ticket: null,
+      be_up: false,
+      fe_up: false,
+      thread_id: "agent-of-runner",
+    }),
+    slot({
+      slug: "letter-lab-pick",
+      slot: 10,
+      branch: "cherry-pick/29-12-2026-staging-letter-lab",
+      ticket: null,
+      be_up: false,
+      fe_up: false,
+      started_by: "Bug clock",
     }),
     slot({
       slug: "p3320-rank",
@@ -87,7 +107,7 @@ describe("KlaudiaRack", () => {
 
     await expect
       .element(
-        screen.getByText("3 of 20 slots · swap 100% used · a new worktree needs 35 GB of disk"),
+        screen.getByText("5 of 20 slots · swap 100% used · a new worktree needs 35 GB of disk"),
       )
       .toBeVisible();
     // The slot whose stack is short for three hours is the one that needs a look first.
@@ -115,6 +135,17 @@ describe("KlaudiaRack", () => {
     await expect.element(parked.getByText("Bulk retry")).toBeVisible();
     await parked.getByRole("button", { name: "Open thread" }).click();
     expect(opened).toEqual(["favorites", "retry"]);
+
+    await screen.getByRole("button", { name: "Slot 9: ready-bugs-pick, Parked" }).click();
+    await expect
+      .element(screen.getByRole("region", { name: "Slot 9" }).getByText("Bug Runner"))
+      .toBeVisible();
+    await screen.getByRole("button", { name: "Slot 10: letter-lab-pick, Parked" }).click();
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Slot 10" }).getByText("none · started by Bug clock"),
+      )
+      .toBeVisible();
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
