@@ -49,6 +49,13 @@ const threads = [
     latestRun: run("running", 12, null),
     runtime: working,
   }),
+  // Its agents are out: the app reports it idle, and it still counts as at work.
+  thread("picker", "Cherry-Picker", {
+    latestRun: run("waiting", 30, null),
+    runtime: { status: "idle" },
+    holdsBackgroundWork: true,
+    backgroundAgents: 3,
+  }),
   thread("build", "#100133 build agent", {
     latestRun: run("failed", 120, 104),
     runtime: { status: "idle", lastErrorClass: "usage_limit" },
@@ -233,11 +240,13 @@ describe("KlaudiaHome", () => {
     expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
       "Open Setup Redesign",
       "Open CU-1amx919wwp2 Letter favorites",
+      "Open Cherry-Picker",
       "Open Klaudia-Core",
       "Open #100133 build agent",
     ]);
     await expect.element(sessions.getByText("2 agents · slot 7")).toBeVisible();
     await expect.element(sessions.getByText("41 min")).toBeVisible();
+    await expect.element(sessions.getByText("3 agents", { exact: true })).toBeVisible();
 
     await expect.element(screen.getByText("Inbox: 2 new")).toBeVisible();
     await expect.element(screen.getByText("67 GB")).toBeVisible();

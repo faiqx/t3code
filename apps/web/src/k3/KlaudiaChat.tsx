@@ -3,6 +3,7 @@
 // (or her inbox, or her schedules) in from the right over whatever is open, with the rest of the app dimmed behind it. It is the
 // same thread as in the sidebar, not a copy: history, a running turn and the draft are shared.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { threadFollowsConnection } from "@t3tools/client-runtime/state/models";
 import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -135,9 +136,15 @@ function WorktreesView() {
 // The dashboard with the app's threads. Subagents, side chats and workflow steps live inside
 // their parent, as in the sidebar, so only listed threads count as sessions.
 function HomeView() {
-  const threads = useQuietThreadShells(true).filter((thread) =>
-    isListedThreadLineage(thread.lineage),
-  );
+  const threads = useQuietThreadShells(true)
+    .filter((thread) => isListedThreadLineage(thread.lineage))
+    .map((thread) => ({
+      ...thread,
+      // An orchestrator waiting for its agents is reported as idle; it is still at work.
+      holdsBackgroundWork: threadFollowsConnection(thread),
+      backgroundAgents: thread.pendingBackgroundTasks.filter((task) => task.kind === "subagent")
+        .length,
+    }));
   const navigate = useNavigate();
   return (
     <KlaudiaHome

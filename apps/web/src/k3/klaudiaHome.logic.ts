@@ -28,6 +28,13 @@ export interface HomeThread {
   readonly remoteWorking?: boolean | undefined;
   readonly blockedOnThreadWait?: boolean | undefined;
   readonly runningSubagentCount?: number | undefined;
+  /**
+   * Agents or commands it started still run and it waits for them. The app then reports the
+   * thread itself as idle, so without this an orchestrator with agents out reads as stopped.
+   */
+  readonly holdsBackgroundWork?: boolean | undefined;
+  /** How many of those are agents. */
+  readonly backgroundAgents?: number | undefined;
   readonly latestRun: {
     readonly status: string;
     readonly requestedAt: string | null;
@@ -91,7 +98,8 @@ export function homeSessions<T extends HomeThread>(
     const run = thread.latestRun;
     const working =
       thread.remoteWorking === true ||
-      (OPEN_RUN.has(thread.runtime?.status ?? "idle") && thread.blockedOnThreadWait !== true);
+      thread.holdsBackgroundWork === true ||
+      OPEN_RUN.has(thread.runtime?.status ?? "idle");
     const approval = thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval";
     const question = thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input";
     if (approval || question || (thread.hasActionableProposedPlan && !working)) {
@@ -102,7 +110,7 @@ export function homeSessions<T extends HomeThread>(
         since: thread.pendingUserInputAt ?? run?.startedAt ?? null,
       });
     } else if (working) {
-      const agents = thread.runningSubagentCount ?? 0;
+      const agents = Math.max(thread.runningSubagentCount ?? 0, thread.backgroundAgents ?? 0);
       const slot = slotOf(thread, slots);
       const notes = [
         agents > 0 ? `${agents} ${agents === 1 ? "agent" : "agents"}` : null,
