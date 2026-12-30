@@ -26,6 +26,7 @@ import { ComposerHandleContext } from "~/composerHandleContext";
 import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { showPanelOnPage } from "~/rightPanelStore";
+import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { useQuietThreadShell, useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentShellStatus } from "~/state/shell";
 import { useThreadPopout } from "~/threadPopoutStore";
@@ -142,9 +143,18 @@ function useOpenHomeThread(threads: ReturnType<typeof useHomeThreads>) {
 
 function HomeView() {
   const threads = useHomeThreads();
+  const { defaultProjectRef, handleNewThread } = useHandleNewThread();
   return (
     <KlaudiaHome
       threads={threads}
+      onAddress={
+        defaultProjectRef === null
+          ? undefined
+          : (prompt) => {
+              klaudiaChatStore.close();
+              void handleNewThread(defaultProjectRef, { prompt });
+            }
+      }
       onOpenView={(view) => klaudiaChatStore.show(view)}
       onOpenThread={useOpenHomeThread(threads)}
     />

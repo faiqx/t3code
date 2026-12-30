@@ -202,12 +202,14 @@ describe("KlaudiaHome", () => {
     });
     const threadsOpened: string[] = [];
     const viewsOpened: KlaudiaView[] = [];
+    const addressed: string[] = [];
     await using screen = await render(
       <div className="flex h-dvh flex-col">
         <KlaudiaHome
           threads={threads}
           onOpenThread={(found) => threadsOpened.push(found.id)}
           onOpenView={(view) => viewsOpened.push(view)}
+          onAddress={(prompt) => addressed.push(prompt)}
         />
       </div>,
     );
@@ -259,6 +261,13 @@ describe("KlaudiaHome", () => {
     await screen.getByText("Review sweep").click();
     expect(threadsOpened).toEqual(["setup", "core"]);
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
+
+    // What a new thread can deal with carries its own request; a waiting session does not.
+    await screen.getByRole("button", { name: "Address it: A worktree is degraded" }).click();
+    expect(addressed).toHaveLength(1);
+    expect(addressed[0]).toContain("slot 6 p3320-rank (stack 0 of 3 up)");
+    expect(addressed[0]).toContain("tear nothing down without my go");
+    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(4);
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });

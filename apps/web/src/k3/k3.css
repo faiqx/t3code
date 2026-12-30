@@ -1072,3 +1072,56 @@ button[data-k3-slot]:focus-visible {
 [data-k3-rack-legend] span:last-child {
   margin-left: auto;
 }
+
+/* K3: a need is one card. What a new thread can do about it is a small pill at its end,
+   beside the row's own action. */
+[data-k3-need-row] {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--k3-line);
+  border-radius: 11px;
+  background: var(--card);
+}
+
+[data-k3-need-row] > [data-k3-need] {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+}
+
+[data-k3-need-row]:has(> [data-k3-need]:hover) {
+  background: var(--accent);
+}
+
+[data-k3-home] [data-k3-address] {
+  display: flex;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin-right: 9px;
+  border: 1px solid color-mix(in srgb, var(--k3-teal) 40%, transparent);
+  border-radius: 999px;
+  padding: 0 11px 0 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--k3-teal);
+  background: color-mix(in srgb, var(--k3-teal) 8%, transparent);
+  cursor: pointer;
+}
+
+[data-k3-address]:hover {
+  background: color-mix(in srgb, var(--k3-teal) 18%, transparent);
+}
+
+[data-k3-address]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+[data-k3-address] svg {
+  width: 13px;
+  height: 13px;
+}

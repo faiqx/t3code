@@ -165,7 +165,14 @@ export interface HomeNeed {
   readonly target:
     | { readonly kind: "thread"; readonly environmentId: string; readonly id: string }
     | { readonly kind: "view"; readonly view: KlaudiaView };
+  /**
+   * What to ask a new thread so it deals with this. Absent where the thing is an answer only
+   * Faiq can give, which "action" already leads to.
+   */
+  readonly address?: string;
 }
+
+const INBOX = "the K3 inbox (GET http://127.0.0.1:3791/api/notifications)";
 
 const names = (titles: readonly string[]) =>
   titles.length <= 2
@@ -274,6 +281,7 @@ export function homeNeeds(input: {
       detail: "No pick pull request open yet",
       action: "Open",
       target: { kind: "view", view: "inbox" },
+      address: `The bug clock says the deadline for a cherry-pick ${minutes <= 0 ? "passed" : "is"} at ${hm(due)} and no pick pull request is open yet. Read the newest bug clock notes in ${INBOX}, find the tickets that are due, and open the picks with /klaudia-cherry-pick, one pull request per affected repository. Tell me what you picked and what you could not, with the reason.`,
     });
   }
 
@@ -294,6 +302,7 @@ export function homeNeeds(input: {
         : "The morning sweep is in the inbox",
       action: "Open",
       target: { kind: "view", view: "inbox" },
+      address: `I am on call today. Read today's on-call notes in ${INBOX}, then run /klaudia-on-call and show me the draft of the summary.`,
     });
   }
 
@@ -311,6 +320,7 @@ export function homeNeeds(input: {
       detail: `${first}${rest.length > 0 ? ` and ${rest.length} more` : ""} · as of the ${hm(time(approved.time))} report`,
       action: "Open",
       target: { kind: "view", view: "inbox" },
+      address: `The open pull requests report of ${hm(time(approved.time))} lists these as approved and ready to merge: ${approved.pulls.join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for). Merge the ones that section allows, and tell me what blocks each of the others.`,
     });
   }
 
@@ -324,6 +334,7 @@ export function homeNeeds(input: {
       detail: names(broken.map((schedule) => schedule.title)),
       action: "Open",
       target: { kind: "view", view: "schedules" },
+      address: `${broken.length === 1 ? "This Klaudia schedule failed" : "These Klaudia schedules failed"} on the last run: ${broken.map((schedule) => `${schedule.title} (${schedule.unit})`).join(", ")}. Read the log of each (journalctl --user -u <unit> -n 200), find the root cause and fix it in the klaudia repository, then start the unit once and confirm that it passes. Tell me what broke and what you changed.`,
     });
   }
 
@@ -340,6 +351,7 @@ export function homeNeeds(input: {
         detail: names(degraded.map((slot) => `slot ${slot.slot} ${slot.slug}`)),
         action: "Open",
         target: { kind: "view", view: "home" },
+        address: `${degraded.length === 1 ? "This worktree slot is degraded" : "These worktree slots are degraded"}: ${degraded.map((slot) => `slot ${slot.slot} ${slot.slug} (${slot.exists ? `stack ${slot.containers_up} of ${slot.containers_want} up` : "folder missing"})`).join(", ")}. Find out why (wt ls, and the state and logs of the slot's containers) and bring the stack back up. If a slot is beyond repair or no longer needed, tell me and wait: tear nothing down without my go.`,
       });
     }
     if (worktrees.disk_free_gb !== null && worktrees.disk_free_gb < worktrees.min_free_gb) {
@@ -351,6 +363,7 @@ export function homeNeeds(input: {
         detail: `A new worktree needs ${worktrees.min_free_gb} GB`,
         action: "Open",
         target: { kind: "view", view: "home" },
+        address: `Only ${worktrees.disk_free_gb} GB of disk is free and a new worktree needs ${worktrees.min_free_gb} GB. Find what can be freed (a dry run of wt gc, worktrees whose pull requests are merged, leftover folders under ~/clinicos-claude) and list it with sizes. Delete nothing without my go, and never touch ~/clinicos-claude/quizzes.`,
       });
     }
   }

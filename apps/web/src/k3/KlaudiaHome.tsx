@@ -2,6 +2,7 @@
 // K3: the kontrol dashboard, the overlay's first page: what needs Faiq, the sessions at work,
 // the automation and the worktree slots, with Klaudia's face following how things stand.
 // It only reads; every row leads to the thread or the view that holds the thing itself.
+import { BotIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import type { KlaudiaView } from "./klaudiaChatStore";
@@ -30,9 +31,19 @@ const caption = (now: number) => {
   return `${weekday.format(date)} ${two(date.getDate())}.${two(date.getMonth() + 1)}`;
 };
 
-export function Need({ need, onGo }: { need: HomeNeed; onGo: () => void }) {
+export function Need({
+  need,
+  onGo,
+  onAddress,
+}: {
+  need: HomeNeed;
+  onGo: () => void;
+  /** Starts a new thread on it; without one the row has only its own action. */
+  onAddress?: ((prompt: string) => void) | undefined;
+}) {
+  const address = need.address;
   return (
-    <li>
+    <li data-k3-need-row>
       <button type="button" data-k3-need onClick={onGo}>
         <span data-k3-mark={need.hot ? "hot" : "calm"}>{need.mark}</span>
         <span className="flex min-w-0 flex-1 flex-col text-left">
@@ -41,6 +52,17 @@ export function Need({ need, onGo }: { need: HomeNeed; onGo: () => void }) {
         </span>
         <span data-k3-go>{need.action}</span>
       </button>
+      {onAddress && address ? (
+        <button
+          type="button"
+          data-k3-address
+          aria-label={`Address it: ${need.title}`}
+          onClick={() => onAddress(address)}
+        >
+          <BotIcon />
+          Address it
+        </button>
+      ) : null}
     </li>
   );
 }
@@ -49,8 +71,11 @@ export function KlaudiaHome<T extends HomeThread>({
   threads,
   onOpenThread,
   onOpenView,
+  onAddress,
 }: {
   readonly threads: readonly T[];
+  /** Opens a new thread with this text in its composer. */
+  readonly onAddress?: ((prompt: string) => void) | undefined;
   readonly onOpenThread: (thread: { environmentId: string; id: string }) => void;
   readonly onOpenView: (view: KlaudiaView) => void;
 }) {
@@ -116,7 +141,12 @@ export function KlaudiaHome<T extends HomeThread>({
           {needs.length > 0 ? (
             <ul className="flex flex-col gap-1.5" aria-label="Needs you">
               {needs.map((need) => (
-                <Need key={need.key} need={need} onGo={() => go(need.target)} />
+                <Need
+                  key={need.key}
+                  need={need}
+                  onGo={() => go(need.target)}
+                  onAddress={onAddress}
+                />
               ))}
             </ul>
           ) : null}
