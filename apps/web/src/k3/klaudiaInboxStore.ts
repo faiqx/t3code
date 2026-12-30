@@ -4,7 +4,7 @@
 import {
   deleteKlaudiaNotification,
   fetchKlaudiaNotifications,
-  markKlaudiaNotificationsRead,
+  markKlaudiaNotification,
   type KlaudiaNotification,
 } from "./klaudiaPanel";
 
@@ -77,18 +77,18 @@ export const klaudiaInboxStore = {
     }
     await refresh();
   },
-  /** An entry was opened: it is read. Opening the inbox alone reads nothing. */
-  async markRead(id: string) {
+  /** Marks one entry read (opening it does) or unread. Opening the inbox alone reads nothing. */
+  async mark(id: string, unread: boolean) {
     const item = snapshot.notifications.find((entry) => entry.id === id);
-    if (!item?.unread) return;
+    if (item === undefined || item.unread === unread) return;
     const notifications = snapshot.notifications.map((entry) =>
-      entry.id === id ? { ...entry, unread: false } : entry,
+      entry.id === id ? { ...entry, unread } : entry,
     );
-    set({ notifications, unread: Math.max(0, snapshot.unread - 1) });
+    set({ notifications, unread: notifications.filter((entry) => entry.unread).length });
     try {
-      await markKlaudiaNotificationsRead(id);
+      await markKlaudiaNotification(id, unread ? "unread" : "read");
     } catch {
-      // The next reading shows it unread again.
+      // The next reading shows it as it was.
     }
   },
   async markAllRead() {
@@ -99,7 +99,7 @@ export const klaudiaInboxStore = {
       unread: 0,
     });
     try {
-      await markKlaudiaNotificationsRead(newest.id, true);
+      await markKlaudiaNotification(newest.id, "read-all");
     } catch {
       // The next reading brings the marks back.
     }

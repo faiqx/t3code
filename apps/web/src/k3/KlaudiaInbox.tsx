@@ -2,7 +2,14 @@
 // K3: Klaudia's inbox, shown in her overlay. Everything her automation reported (review runs,
 // bug clock steps, the open pull requests report, on-call reminders), newest first, by day:
 // one line each, and a row opens the whole message.
-import { ArrowLeftIcon, CheckCheckIcon, ChevronRightIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  CheckCheckIcon,
+  ChevronRightIcon,
+  MailIcon,
+  MailOpenIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import {
@@ -101,6 +108,14 @@ function Row({
         {item.unread ? <span className="sr-only">New</span> : null}
         <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={`${item.unread ? "Mark as read" : "Mark as unread"}: ${item.summary}`}
+        onClick={() => void klaudiaInboxStore.mark(item.id, !item.unread)}
+      >
+        {item.unread ? <MailOpenIcon /> : <MailIcon />}
+      </Button>
       <Button
         size="icon-sm"
         variant="ghost"
@@ -302,7 +317,7 @@ export function KlaudiaInbox() {
                 item={item}
                 onOpen={() => {
                   setOpenId(item.id);
-                  void klaudiaInboxStore.markRead(item.id);
+                  void klaudiaInboxStore.mark(item.id, false);
                 }}
                 onDelete={() => setDeleteId(item.id)}
               />

@@ -95,8 +95,12 @@ describe("KlaudiaInbox", () => {
         .map((item) => ({
           ...item,
           unread:
-            item.unread &&
-            !posts.some((post) => post.endsWith(`/read/${item.id}`) || post.includes("/read-all/")),
+            // The last word on an entry wins; reading all reads everything.
+            (
+              posts.findLast(
+                (post) => post.endsWith(`/${item.id}`) && !post.includes("/delete/"),
+              ) ?? (item.unread ? "/unread/" : "/read/")
+            ).includes("/unread/") && !posts.some((post) => post.includes("/read-all/")),
         }));
       return json({
         notifications: left,
@@ -133,6 +137,14 @@ describe("KlaudiaInbox", () => {
     await screen.getByRole("button", { name: "Delete: Archon analysis queued" }).click();
     await screen.getByRole("button", { name: "Delete", exact: true }).click();
     await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/delete\/1\.1$/));
+
+    // From the list: the read entry back to unread, and read again.
+    await screen.getByRole("button", { name: "Mark as unread: 19:00 run: 9 approved" }).click();
+    await expect
+      .element(screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }))
+      .toBeVisible();
+    await screen.getByRole("button", { name: "Mark as read: 19:00 run: 9 approved" }).click();
+    await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/read\/2\.1$/));
 
     // Opening an entry read it; opening the inbox reads nothing more.
     expect(posts.some((post) => post.endsWith("/api/notifications/read/2.1"))).toBe(true);
