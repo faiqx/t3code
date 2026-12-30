@@ -56,6 +56,8 @@ const DATA: KlaudiaWorktrees = {
       slot: 4,
       branch: "CU-1amx919vc1v-bulk-retry",
       ticket: "1amx919vc1v",
+      services_up: ["postgres", "timescaledb", "redis"],
+      services_want: ["postgres", "timescaledb", "redis", "meilisearch"],
       be_up: false,
       fe_up: false,
     }),
