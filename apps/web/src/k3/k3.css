@@ -302,15 +302,19 @@
   margin-top: 16px;
 }
 
-[data-k3-cols] > [data-k3-card] {
-  display: grid;
-  height: 232px;
-  grid-template-rows: auto minmax(0, 1fr);
+/* The list is exactly six rows tall (a row is 34px), and scrolling stops on a row, so a row
+   is never cut in half at the bottom edge. */
+[data-k3-cols] > [data-k3-card] > :last-child {
+  height: 204px;
 }
 
 [data-k3-cols] > [data-k3-card] > ul {
-  min-height: 0;
   overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+
+[data-k3-cols] > [data-k3-card] > ul > li {
+  scroll-snap-align: start;
 }
 
 [data-k3-card] {
