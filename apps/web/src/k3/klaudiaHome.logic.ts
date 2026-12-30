@@ -176,8 +176,8 @@ const INBOX = "the K3 inbox (GET http://127.0.0.1:3791/api/notifications)";
 const KLAUDIA_CORE = "74780ed5-fc85-44cc-b561-dd662b8f5a04";
 // Every request ends with this, so what gets in a thread's way reaches the one thread that
 // may change Klaudia's tools and rules. Only real obstacles, or it would report on every run.
-const FEEDBACK = `When you are done: if a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), send one message to the Klaudia-Core thread (t3_thread_send to ${KLAUDIA_CORE}) with what you ran, what happened and what you expected. Do not fix it yourself. If nothing got in your way, send nothing.`;
-// The failed-schedule request already writes to Klaudia-Core, so there it is the same message.
+const FEEDBACK = `When you are done: if a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), send one message to the Klaudia-Kontrol thread (t3_thread_send to ${KLAUDIA_CORE}) with what you ran, what happened and what you expected. Do not fix it yourself. If nothing got in your way, send nothing.`;
+// The failed-schedule request already writes to Klaudia-Kontrol, so there it is the same message.
 const FEEDBACK_SAME =
   "If a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), add it to that same message with what you ran, what happened and what you expected.";
 // The words a reviewer is nudged with, fixed here so every nudge reads the same.
@@ -358,7 +358,7 @@ export function homeNeeds(input: {
       detail: names(broken.map((schedule) => schedule.title)),
       action: "Open",
       target: { kind: "view", view: "schedules" },
-      address: `${broken.length === 1 ? "This Klaudia schedule failed" : "These Klaudia schedules failed"} on the last run: ${broken.map((schedule) => `${schedule.title} (${schedule.unit})`).join(", ")}. Read the log of each (journalctl --user -u <unit> -n 200) and find the root cause. Do not change the klaudia repository yourself: send what broke, the evidence and the fix you propose to the Klaudia-Core thread (t3_thread_send to ${KLAUDIA_CORE}), and tell me what you sent.`,
+      address: `${broken.length === 1 ? "This Klaudia schedule failed" : "These Klaudia schedules failed"} on the last run: ${broken.map((schedule) => `${schedule.title} (${schedule.unit})`).join(", ")}. Read the log of each (journalctl --user -u <unit> -n 200) and find the root cause. Do not change the klaudia repository yourself: send what broke, the evidence and the fix you propose to the Klaudia-Kontrol thread (t3_thread_send to ${KLAUDIA_CORE}), and tell me what you sent.`,
     });
   }
 

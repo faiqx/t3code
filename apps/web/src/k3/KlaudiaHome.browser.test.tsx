@@ -38,7 +38,7 @@ const run = (status: string, startedMinutesAgo: number, completedMinutesAgo: num
 const working = { status: "running" };
 
 const threads = [
-  thread("core", "Klaudia-Core", { latestRun: run("running", 1, null), runtime: working }),
+  thread("core", "Klaudia-Kontrol", { latestRun: run("running", 1, null), runtime: working }),
   thread("favorites", "CU-1amx919wwp2 Letter favorites", {
     branch: "CU-1amx919wwp2-letter-favorites",
     latestRun: run("running", 41, null),
@@ -250,7 +250,7 @@ describe("KlaudiaHome", () => {
       "Open Setup Redesign",
       "Open CU-1amx919wwp2 Letter favorites",
       "Open Cherry-Picker",
-      "Open Klaudia-Core",
+      "Open Klaudia-Kontrol",
       "Open #100133 build agent",
     ]);
     await expect.element(sessions.getByText("2 agents · slot 7")).toBeVisible();
@@ -265,7 +265,7 @@ describe("KlaudiaHome", () => {
       .toBeVisible();
 
     await needs.getByText("A session is waiting for your answer").click();
-    await sessions.getByRole("button", { name: "Open Klaudia-Core" }).click();
+    await sessions.getByRole("button", { name: "Open Klaudia-Kontrol" }).click();
     await needs.getByText("Bug deadline at 16:26").click();
     await screen.getByText("Review sweep").click();
     expect(threadsOpened).toEqual(["setup", "core"]);
@@ -281,7 +281,7 @@ describe("KlaudiaHome", () => {
       "- slot 6 p3320-rank (stack 0 of 3 up): no thread is linked to it",
     );
     expect(addressed[0]).toContain("Tear nothing down without my go");
-    // Every request ends by asking for what got in the way, sent to Klaudia-Core.
+    // Every request ends by asking for what got in the way, sent to Klaudia-Kontrol.
     expect(addressed[0]).toContain("If nothing got in your way, send nothing.");
     // Then the button rests for ten minutes, so a second click starts nothing.
     await expect.element(degraded).toBeDisabled();

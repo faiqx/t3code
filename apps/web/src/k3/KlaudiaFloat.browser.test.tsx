@@ -38,7 +38,7 @@ const run = (status: string, startedMinutesAgo: number, completedMinutesAgo: num
 const working = { status: "running" };
 
 const threads = [
-  thread("core", "Klaudia-Core", { latestRun: run("running", 1, null), runtime: working }),
+  thread("core", "Klaudia-Kontrol", { latestRun: run("running", 1, null), runtime: working }),
   thread("favorites", "CU-1amx919wwp2 Letter favorites", {
     branch: "CU-1amx919wwp2-letter-favorites",
     latestRun: run("running", 41, null),
