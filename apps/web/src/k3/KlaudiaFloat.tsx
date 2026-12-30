@@ -1,12 +1,13 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
-// K3: Klaudia in the bottom right corner of every page: her face for how things stand and the
-// number of things that need Faiq. A click opens the short version of the kontrol dashboard:
-// what needs him, how many sessions are at work, and the ways into her chat and her views.
+// K3: Klaudia in the bottom right corner of every page, as a box like the thread's own panel
+// above it: her face for how things stand, and the short version of the kontrol dashboard:
+// what needs Faiq, how many sessions are at work, and the ways into her chat and her views.
+// It folds away to her face alone.
 import {
   BellIcon,
   CalendarClockIcon,
+  ChevronDownIcon,
   FolderGit2Icon,
-  LayoutDashboardIcon,
   MessageCircleIcon,
   PinIcon,
 } from "lucide-react";
@@ -14,7 +15,6 @@ import { useState, useSyncExternalStore } from "react";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 
 import "./k3.css";
 import { klaudiaChatStore, type KlaudiaView } from "./klaudiaChatStore";
@@ -31,6 +31,18 @@ import {
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 
+const FOLD_KEY = "k3.floatFolded";
+// More than this and the box would climb over the page; the rest is on the dashboard.
+const MAX_NEEDS = 4;
+
+function readFolded(): boolean {
+  try {
+    return window.localStorage.getItem(FOLD_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function KlaudiaFloat<T extends HomeThread>({
   threads,
   canPin,
@@ -46,7 +58,7 @@ export function KlaudiaFloat<T extends HomeThread>({
   readonly onKlaudiaThread: boolean;
   readonly onOpenThread: (thread: { environmentId: string; id: string }) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [folded, setFolded] = useState(readFolded);
   const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
   const inbox = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
   const schedules = useSyncExternalStore(klaudiaStore.subscribe, klaudiaStore.getSnapshot);
@@ -69,11 +81,9 @@ export function KlaudiaFloat<T extends HomeThread>({
   });
   const words = homeWords(needs.length, sessions.running, now);
   const show = (view: KlaudiaView) => {
-    setOpen(false);
     klaudiaChatStore.show(view);
   };
   const go = (target: HomeNeed["target"]) => {
-    setOpen(false);
     if (target.kind === "thread") onOpenThread(target);
     else klaudiaChatStore.show(target.view);
   };
@@ -81,103 +91,138 @@ export function KlaudiaFloat<T extends HomeThread>({
     `${sessions.running} running`,
     sessions.waiting > 0 ? `${sessions.waiting} waiting` : null,
     sessions.error > 0 ? `${sessions.error} stopped` : null,
-    inbox.unread > 0 ? `${inbox.unread} new in the inbox` : null,
+    inbox.unread > 0 ? `${inbox.unread} new` : null,
   ].filter(Boolean);
 
-  return (
-    <div data-k3-float>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          aria-label={
-            needs.length > 0
-              ? `Klaudia: ${needs.length} ${needs.length === 1 ? "thing needs" : "things need"} you`
-              : `Klaudia: ${MOODS[mood]}`
-          }
-        >
+  const fold = (next: boolean) => {
+    setFolded(next);
+    try {
+      window.localStorage.setItem(FOLD_KEY, next ? "1" : "0");
+    } catch {
+      // The choice still holds until the app restarts.
+    }
+  };
+  const face = (
+    <span data-k3-float-face>
+      {FACES.map(([name, url]) => (
+        <img key={name} alt="" src={url} data-on={name === mood ? "" : undefined} />
+      ))}
+    </span>
+  );
+  const label =
+    needs.length > 0
+      ? `Klaudia: ${needs.length} ${needs.length === 1 ? "thing needs" : "things need"} you`
+      : `Klaudia: ${MOODS[mood]}`;
+
+  if (folded) {
+    // Folded away: her face, and how much needs him. A click brings the box back.
+    return (
+      <div data-k3-float>
+        <button type="button" aria-label={label} onClick={() => fold(false)}>
           <span data-k3-float-mark data-mood={mood}>
             {needs.length > 0 ? <span data-k3-float-label>{words.headline}</span> : null}
-            <span data-k3-float-face>
-              {FACES.map(([name, url]) => (
-                <img key={name} alt="" src={url} data-on={name === mood ? "" : undefined} />
-              ))}
-            </span>
+            {face}
             {needs.length > 0 ? <span data-k3-float-count>{needs.length}</span> : null}
           </span>
-        </PopoverTrigger>
-        <PopoverPopup side="top" align="end" padding="compact" sideOffset={10}>
-          <div data-k3-home data-k3-float-card>
-            <h2>
-              {words.greeting} <em data-k3-wordmark>{words.headline}</em>
-            </h2>
-            <p data-k3-lead>{facts.join(" · ")}</p>
-            {needs.length > 0 ? (
-              <ul className="flex flex-col gap-1.5" aria-label="Needs you">
-                {needs.map((need) => (
-                  <Need key={need.key} need={need} onGo={() => go(need.target)} />
-                ))}
-              </ul>
-            ) : null}
-            <div className="mt-3 flex items-center gap-1">
-              {thread === null ? (
-                // Nothing chosen yet: the thread on screen can become Klaudia's.
-                <Button size="sm" variant="outline" disabled={!canPin} onClick={onPin}>
-                  <PinIcon />
-                  Make this Klaudia's thread
-                </Button>
-              ) : (
-                <Button size="sm" disabled={onKlaudiaThread} onClick={() => show("chat")}>
-                  <MessageCircleIcon />
-                  Chat
-                </Button>
-              )}
-              <div className="flex-1" />
-              <Button
-                size="icon-sm"
-                variant="outline"
-                aria-label="kontrol dashboard"
-                onClick={() => show("home")}
-              >
-                <LayoutDashboardIcon />
-              </Button>
-              <div className="relative">
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label={
-                    inbox.unread > 0 ? `Klaudia's inbox, ${inbox.unread} unread` : "Klaudia's inbox"
-                  }
-                  onClick={() => show("inbox")}
-                >
-                  <BellIcon />
-                </Button>
-                {inbox.unread > 0 ? (
-                  <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
-                    <Badge size="sm" variant="destructive">
-                      {inbox.unread > 99 ? "99+" : inbox.unread}
-                    </Badge>
-                  </span>
-                ) : null}
-              </div>
-              <Button
-                size="icon-sm"
-                variant="outline"
-                aria-label="Klaudia's schedules"
-                onClick={() => show("schedules")}
-              >
-                <CalendarClockIcon />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="outline"
-                aria-label="Worktrees"
-                onClick={() => show("worktrees")}
-              >
-                <FolderGit2Icon />
-              </Button>
-            </div>
+        </button>
+      </div>
+    );
+  }
+
+  const shownNeeds = needs.slice(0, MAX_NEEDS);
+  return (
+    <div data-k3-float>
+      <section data-k3-home data-k3-float-box aria-label={label}>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            aria-label="kontrol dashboard"
+            data-k3-float-mark
+            data-mood={mood}
+            onClick={() => show("home")}
+          >
+            {face}
+          </button>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <b data-k3-wordmark className="self-start text-sm font-extrabold tracking-tight">
+              {"klaudia"}
+            </b>
+            <span className="truncate text-xs text-muted-foreground">{MOODS[mood]}</span>
           </div>
-        </PopoverPopup>
-      </Popover>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label="Fold Klaudia away"
+            onClick={() => fold(true)}
+          >
+            <ChevronDownIcon />
+          </Button>
+        </div>
+        <h2>{words.headline}</h2>
+        <p data-k3-lead>{facts.join(" · ")}</p>
+        {shownNeeds.length > 0 ? (
+          <ul className="flex flex-col gap-1.5" aria-label="Needs you">
+            {shownNeeds.map((need) => (
+              <Need key={need.key} need={need} onGo={() => go(need.target)} />
+            ))}
+          </ul>
+        ) : null}
+        {needs.length > shownNeeds.length ? (
+          <Button size="xs" variant="ghost" onClick={() => show("home")}>
+            {`and ${needs.length - shownNeeds.length} more`}
+          </Button>
+        ) : null}
+        <div data-k3-float-foot>
+          {thread === null ? (
+            // Nothing chosen yet: the thread on screen can become Klaudia's.
+            <Button size="sm" variant="outline" disabled={!canPin} onClick={onPin}>
+              <PinIcon />
+              Pin thread
+            </Button>
+          ) : (
+            <Button size="sm" disabled={onKlaudiaThread} onClick={() => show("chat")}>
+              <MessageCircleIcon />
+              Chat
+            </Button>
+          )}
+          <div className="flex-1" />
+          <div className="relative">
+            <Button
+              size="icon-sm"
+              variant="outline"
+              aria-label={
+                inbox.unread > 0 ? `Klaudia's inbox, ${inbox.unread} unread` : "Klaudia's inbox"
+              }
+              onClick={() => show("inbox")}
+            >
+              <BellIcon />
+            </Button>
+            {inbox.unread > 0 ? (
+              <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
+                <Badge size="sm" variant="destructive">
+                  {inbox.unread > 99 ? "99+" : inbox.unread}
+                </Badge>
+              </span>
+            ) : null}
+          </div>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label="Klaudia's schedules"
+            onClick={() => show("schedules")}
+          >
+            <CalendarClockIcon />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label="Worktrees"
+            onClick={() => show("worktrees")}
+          >
+            <FolderGit2Icon />
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }

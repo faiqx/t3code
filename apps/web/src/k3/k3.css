@@ -680,14 +680,33 @@
   background: var(--k3-mood);
 }
 
-[data-k3-home][data-k3-float-card] {
-  width: 360px;
-  max-width: calc(100vw - 48px);
-  padding: 4px;
-  background: none;
+/* The box, shaped like the thread panel above it: same width, corners and border. */
+[data-k3-home][data-k3-float-box] {
+  width: 296px;
+  max-width: calc(100vw - 32px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  background: var(--card);
+  box-shadow: 0 10px 30px rgb(11 24 34 / 14%);
 }
 
-[data-k3-float-card] h2 {
-  margin-top: 0;
-  font-size: 18px;
+[data-k3-float-box] [data-k3-float-face] {
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k3-mood) 22%, transparent);
+}
+
+[data-k3-float-box] h2 {
+  margin: 12px 0 2px;
+  font-size: 17px;
+}
+
+[data-k3-float-foot] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
 }

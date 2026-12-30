@@ -189,7 +189,7 @@ const BODIES: Record<string, unknown> = {
 };
 
 describe("KlaudiaFloat", () => {
-  it("says how much needs Faiq in the corner and opens the short dashboard", async () => {
+  it("shows the short dashboard as a box in the corner and folds away", async () => {
     await page.viewport(900, 600);
     vi.setSystemTime(NOW);
     klaudiaChatStore.setThread({ environmentId: "env-1", threadId: "core" } as ScopedThreadRef);
@@ -215,26 +215,32 @@ describe("KlaudiaFloat", () => {
     using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
 
     // The worktree slots are the dashboard's, so the degraded slot is not counted here.
-    const mark = screen.getByRole("button", { name: "Klaudia: 5 things need you" });
-    await expect.element(mark).toBeVisible();
-    await expect.element(screen.getByText("Five things need you.")).toBeVisible();
-    await mark.click();
-
-    const needs = screen.getByRole("list", { name: "Needs you" });
+    const box = screen.getByRole("region", { name: "Klaudia: 5 things need you" });
+    await expect.element(box).toBeVisible();
+    await expect.element(box.getByRole("heading", { name: "Five things need you." })).toBeVisible();
+    await expect.element(box.getByText("something is wrong")).toBeVisible();
+    await expect.element(box.getByText(/3 running · 1 waiting · 1 stopped/)).toBeVisible();
+    // Four rows at most; the fifth is behind "and 1 more", on the dashboard.
+    const needs = box.getByRole("list", { name: "Needs you" });
+    await expect.element(needs.getByRole("listitem")).toHaveLength(4);
     await expect.element(needs.getByText("Bug deadline at 16:26")).toBeVisible();
-    await expect.element(screen.getByText(/3 running · 1 waiting · 1 stopped/)).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
     await needs.getByText("A session is waiting for your answer").click();
     expect(threadsOpened).toEqual(["setup"]);
-
-    await mark.click();
-    await screen.getByRole("button", { name: "Klaudia's inbox, 2 unread" }).click();
+    await box.getByRole("button", { name: "and 1 more" }).click();
+    expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "home" });
+    await box.getByRole("button", { name: "Klaudia's inbox, 2 unread" }).click();
     expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "inbox" });
-    await mark.click();
-    await screen.getByRole("button", { name: "Chat", exact: true }).click();
+    await box.getByRole("button", { name: "Chat", exact: true }).click();
     expect(klaudiaChatStore.getSnapshot()).toMatchObject({ open: true, view: "chat" });
+
+    // Folded away it is her face and the count; a click brings the box back.
+    await box.getByRole("button", { name: "Fold Klaudia away" }).click();
+    await expect.element(box).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Klaudia: 5 things need you" }).click();
+    await expect.element(box).toBeVisible();
 
     klaudiaChatStore.setThread(null);
   });
