@@ -18,6 +18,7 @@ import ChatView from "~/components/ChatView";
 import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import { PoppedOutThreadState } from "~/components/ThreadPopoutHost";
 import { useOpenThreadFamily } from "~/components/ThreadRouteView";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import { ComposerHandleContext } from "~/composerHandleContext";
@@ -33,6 +34,7 @@ import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
+import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
 import { KlaudiaWorktrees, useKlaudiaWorktreesSummary } from "./KlaudiaWorktrees";
 
@@ -143,6 +145,10 @@ export function KlaudiaChatHost() {
   const onKlaudiaThread = useOnKlaudiaThread();
   const schedulesSummary = useKlaudiaSchedulesSummary();
   const inboxSummary = useKlaudiaInboxSummary();
+  const { unread } = useSyncExternalStore(
+    klaudiaInboxStore.subscribe,
+    klaudiaInboxStore.getSnapshot,
+  );
   // On Klaudia's own thread her chat is already on screen; a second composer would fight it.
   const chatShown = view === "chat" && !onKlaudiaThread;
   const shown = open && (view !== "chat" || chatShown);
@@ -205,14 +211,23 @@ export function KlaudiaChatHost() {
               >
                 <MessageCircleIcon />
               </Button>
-              <Button
-                size="icon-sm"
-                variant={view === "inbox" ? "default" : "ghost"}
-                aria-label="Inbox"
-                onClick={() => klaudiaChatStore.show("inbox")}
-              >
-                <BellIcon />
-              </Button>
+              <div className="relative">
+                <Button
+                  size="icon-sm"
+                  variant={view === "inbox" ? "default" : "ghost"}
+                  aria-label="Inbox"
+                  onClick={() => klaudiaChatStore.show("inbox")}
+                >
+                  <BellIcon />
+                </Button>
+                {unread > 0 ? (
+                  <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
+                    <Badge size="sm" variant="destructive">
+                      {unread > 99 ? "99+" : unread}
+                    </Badge>
+                  </span>
+                ) : null}
+              </div>
               <Button
                 size="icon-sm"
                 variant={view === "schedules" ? "default" : "ghost"}
