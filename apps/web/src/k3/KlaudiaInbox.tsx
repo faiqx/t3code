@@ -26,6 +26,8 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+
+import { K3Button } from "./K3Button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
@@ -122,22 +124,16 @@ function Row({
         {item.unread ? <span className="sr-only">New</span> : null}
         <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
+      <K3Button
+        kind="icon"
         aria-label={`${item.unread ? "Mark as read" : "Mark as unread"}: ${item.summary}`}
         onClick={() => void klaudiaInboxStore.mark(item.id, !item.unread)}
       >
         {item.unread ? <MailOpenIcon /> : <MailIcon />}
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label={`Delete: ${item.summary}`}
-        onClick={onDelete}
-      >
+      </K3Button>
+      <K3Button kind="icon" aria-label={`Delete: ${item.summary}`} onClick={onDelete}>
         <Trash2Icon />
-      </Button>
+      </K3Button>
     </li>
   );
 }
@@ -157,19 +153,19 @@ function Detail({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
       <div className="flex items-center gap-2">
-        <Button size="xs" variant="ghost" onClick={onBack}>
+        <K3Button onClick={onBack}>
           <ArrowLeftIcon />
           Inbox
-        </Button>
+        </K3Button>
         <Badge variant={TONE[item.source] ?? "outline"}>{item.sourceLabel}</Badge>
         <span className="text-xs text-muted-foreground">
           {dayLabel(item.time, now)}, {clockTime(item.time, new Date(item.time).getTime())}
         </span>
         <div className="flex-1" />
-        <Button size="xs" variant="ghost" onClick={onDelete}>
+        <K3Button danger onClick={onDelete}>
           <Trash2Icon />
           Delete
-        </Button>
+        </K3Button>
       </div>
       {item.report ? (
         <KlaudiaReport report={item.report} />
@@ -349,67 +345,45 @@ export function KlaudiaInbox() {
               {`${selected.length} selected`}
             </span>
             <div className="flex-1" />
-            <Button size="xs" variant="outline" onClick={() => bulk("read")}>
+            <K3Button onClick={() => bulk("read")}>
               <MailOpenIcon />
               Mark read
-            </Button>
-            <Button size="xs" variant="outline" onClick={() => bulk("unread")}>
+            </K3Button>
+            <K3Button onClick={() => bulk("unread")}>
               <MailIcon />
               Mark unread
-            </Button>
-            <Button size="xs" variant="destructive-outline" onClick={() => setDeleteMany(true)}>
+            </K3Button>
+            <K3Button danger onClick={() => setDeleteMany(true)}>
               <Trash2Icon />
               Delete
-            </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="Clear selection"
-              onClick={() => setPicked(new Set())}
-            >
+            </K3Button>
+            <K3Button kind="icon" aria-label="Clear selection" onClick={() => setPicked(new Set())}>
               <XIcon />
-            </Button>
+            </K3Button>
           </>
         ) : (
           <>
-            <Button
-              size="xs"
-              variant={source === null ? "secondary" : "ghost"}
-              aria-pressed={source === null}
-              onClick={() => setSource(null)}
-            >
+            <K3Button pressed={source === null} onClick={() => setSource(null)}>
               Everything
-            </Button>
+            </K3Button>
             {sources.map(([key, label]) => (
-              <Button
-                key={key}
-                size="xs"
-                variant={source === key ? "secondary" : "ghost"}
-                aria-pressed={source === key}
-                onClick={() => setSource(key)}
-              >
+              <K3Button pressed={source === key} key={key} onClick={() => setSource(key)}>
                 {label}
-              </Button>
+              </K3Button>
             ))}
             <div className="flex-1" />
-            <Button
-              size="xs"
-              variant="ghost"
+            <K3Button
               aria-pressed={state.sound}
               onClick={() => klaudiaInboxStore.setSound(!state.sound)}
             >
               {state.sound ? <BellRingIcon /> : <BellOffIcon />}
               {state.sound ? "Sound on" : "Sound off"}
-            </Button>
+            </K3Button>
             {state.unread > 0 ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => void klaudiaInboxStore.markAllRead()}
-              >
+              <K3Button onClick={() => void klaudiaInboxStore.markAllRead()}>
                 <CheckCheckIcon />
                 Mark all read
-              </Button>
+              </K3Button>
             ) : null}
           </>
         )}

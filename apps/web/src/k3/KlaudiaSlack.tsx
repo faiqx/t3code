@@ -18,6 +18,7 @@ import { toastManager } from "~/components/ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 import "./k3.css";
+import { K3Button } from "./K3Button";
 import thinkingUrl from "./klaudia-thinking.png";
 import { withFeedback } from "./klaudiaHome.logic";
 import { sendKlaudiaSlack, type KlaudiaMention } from "./klaudiaPanel";
@@ -92,14 +93,14 @@ function IconAction({
         render={
           "href" in props ? (
             <a
-              data-k3-slack-icon
+              data-k3-btn="icon"
               aria-label={label}
               href={props.href}
               target="_blank"
               rel="noreferrer noopener"
             />
           ) : (
-            <button type="button" data-k3-slack-icon aria-label={label} onClick={props.onClick} />
+            <K3Button kind="icon" aria-label={label} onClick={props.onClick} />
           )
         }
       >
@@ -150,8 +151,7 @@ function Composer({ item, onAddress }: { item: KlaudiaMention; onAddress: OnAddr
           onChange={(event) => change(event.target.value === draft ? null : event.target.value)}
         />
         <div data-k3-slack-bar>
-          <button
-            type="button"
+          <K3Button
             disabled={busy}
             onClick={() => {
               // What was typed over the draft goes along as what to change.
@@ -164,28 +164,22 @@ function Composer({ item, onAddress }: { item: KlaudiaMention; onAddress: OnAddr
           >
             <RefreshCwIcon />
             Redraft
-          </button>
+          </K3Button>
           {onAddress ? (
-            <button
-              type="button"
-              data-armed={handing ? "" : undefined}
-              disabled={busy}
-              onClick={hand}
-            >
+            <K3Button armed={handing} disabled={busy} onClick={hand}>
               <BotIcon />
               {handing ? "Click again" : "Follow up in a thread"}
-            </button>
+            </K3Button>
           ) : null}
-          <button
-            type="button"
-            data-k3-slack-send
-            data-armed={sending ? "" : undefined}
+          <K3Button
+            kind="primary"
+            armed={sending}
             disabled={busy || text.trim() === ""}
             onClick={send}
           >
             <SendIcon />
             {sending ? "Click again to send" : "Send"}
-          </button>
+          </K3Button>
         </div>
       </div>
       {item.found ? (

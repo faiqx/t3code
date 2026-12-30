@@ -21,6 +21,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 
 import "./k3.css";
+import { K3Button } from "./K3Button";
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { sendNudge } from "./KlaudiaHome";
 import type { PullThread } from "./klaudiaPullDispatch";
@@ -80,10 +81,10 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
   // After it acted the button rests, so the same work is not started twice.
   const left = (rests[key] ?? 0) - now;
   return (
-    <button
-      type="button"
+    <K3Button
+      kind="action"
       data-k3-address
-      data-armed={armed ? "" : undefined}
+      armed={armed}
       aria-label={`${action.label}: ${line.pull.ref}`}
       disabled={left > 0}
       onClick={click}
@@ -94,7 +95,7 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
         : armed
           ? "Click again"
           : action.label}
-    </button>
+    </K3Button>
   );
 }
 

@@ -6,6 +6,7 @@ import { BellRingIcon, BotIcon, TimerIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
+import { K3Button } from "./K3Button";
 import type { KlaudiaView } from "./klaudiaChatStore";
 import {
   homeMood,
@@ -113,8 +114,8 @@ export function Need({
         </span>
       </button>
       {onAddress && address ? (
-        <button
-          type="button"
+        <K3Button
+          kind="action"
           data-k3-address
           aria-label={`Address it: ${need.title}`}
           disabled={left > 0}
@@ -131,15 +132,15 @@ export function Need({
           {left > 0
             ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
             : "Address it"}
-        </button>
+        </K3Button>
       ) : null}
       {onAddress && need.nudge ? (
-        <button
-          type="button"
+        <K3Button
+          kind="action"
           data-k3-address
+          armed={nudging}
           aria-label={`Nudge: ${need.title}`}
           disabled={left > 0}
-          data-armed={nudging ? "" : undefined}
           onClick={nudge}
         >
           {left > 0 ? <TimerIcon /> : <BellRingIcon />}
@@ -148,7 +149,7 @@ export function Need({
             : nudging
               ? "Click again"
               : "Nudge"}
-        </button>
+        </K3Button>
       ) : null}
     </li>
   );

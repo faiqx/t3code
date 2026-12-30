@@ -93,7 +93,7 @@
   --k3-green: #34d399;
 }
 
-[data-k3-home] button {
+[data-k3-home] button:not([data-k3-btn]) {
   cursor: pointer;
   font: inherit;
   color: inherit;
@@ -1090,7 +1090,7 @@ button[data-k3-slot]:focus-visible {
   align-self: flex-start;
   margin-left: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--muted-foreground);
   cursor: pointer;
 }
@@ -1211,7 +1211,7 @@ button[data-k3-slot]:focus-visible {
   justify-content: center;
   gap: 5px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1302,45 +1302,6 @@ button[data-k3-slot-action]:enabled:hover {
   background: var(--accent);
 }
 
-[data-k3-home] [data-k3-address] {
-  display: flex;
-  height: 26px;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  margin-right: 9px;
-  border: 1px solid color-mix(in srgb, var(--k3-teal) 40%, transparent);
-  border-radius: 999px;
-  padding: 0 11px 0 9px;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--k3-teal);
-  background: color-mix(in srgb, var(--k3-teal) 8%, transparent);
-  cursor: pointer;
-}
-
-[data-k3-home] [data-k3-address]:disabled {
-  border-color: var(--border);
-  color: var(--muted-foreground);
-  background: transparent;
-  cursor: default;
-}
-
-[data-k3-address]:enabled:hover {
-  background: color-mix(in srgb, var(--k3-teal) 18%, transparent);
-}
-
-[data-k3-address]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-[data-k3-address] svg {
-  width: 13px;
-  height: 13px;
-}
-
 /* K3: the pull requests view. Tabs narrow the list; every pull request is one sentence on the
    same five columns: its state as an icon, what it is, the sentence, its button, its age. */
 [data-k3-pull-tabs] {
@@ -1351,11 +1312,11 @@ button[data-k3-slot-action]:enabled:hover {
 
 [data-k3-pull-tabs] button {
   display: inline-flex;
-  height: 28px;
+  height: 26px;
   align-items: center;
   gap: 6px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 0 12px;
   font-size: 12px;
   font-weight: 700;
@@ -1447,37 +1408,6 @@ button[data-k3-slot-action]:enabled:hover {
   text-align: right;
 }
 
-[data-k3-pulls] [data-k3-address] {
-  display: flex;
-  height: 26px;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid color-mix(in srgb, var(--k3-teal) 40%, transparent);
-  border-radius: 999px;
-  padding: 0 11px 0 9px;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--k3-teal);
-  background: color-mix(in srgb, var(--k3-teal) 8%, transparent);
-  cursor: pointer;
-}
-
-[data-k3-pulls] [data-k3-address]:disabled {
-  border-color: var(--border);
-  color: var(--muted-foreground);
-  background: transparent;
-  cursor: default;
-}
-
-/* K3: armed by a first click, the button is filled until the second click or four seconds. */
-[data-k3-home] [data-k3-address][data-armed],
-[data-k3-pulls] [data-k3-address][data-armed] {
-  border-color: var(--k3-teal);
-  color: #fff;
-  background: var(--k3-teal);
-}
-
 /* K3: the Slack pane. One message per card: who and where, what they wrote, and the reply
    Klaudia drafted in a box Faiq types into, with its actions along the bottom of the box. */
 [data-k3-slack-item] {
@@ -1544,21 +1474,6 @@ button[data-k3-slot-action]:enabled:hover {
   margin-left: auto;
 }
 
-[data-k3-slack-icon] {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border-radius: 7px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-
-[data-k3-slack-icon]:hover {
-  color: var(--foreground);
-  background: var(--accent);
-}
-
 [data-k3-slack] svg {
   width: 13px;
   height: 13px;
@@ -1606,52 +1521,8 @@ button[data-k3-slot-action]:enabled:hover {
   padding: 6px 7px 7px;
 }
 
-[data-k3-slack-bar] button {
-  display: inline-flex;
-  height: 26px;
-  align-items: center;
-  gap: 5px;
-  border-radius: 8px;
-  padding: 0 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-
-[data-k3-slack-bar] button:enabled:hover {
-  color: var(--foreground);
-  background: var(--accent);
-}
-
-[data-k3-slack-bar] button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-[data-k3-slack-bar] button[data-armed] {
-  color: var(--k3-teal);
-  background: color-mix(in srgb, var(--k3-teal) 12%, transparent);
-}
-
-[data-k3-slack-bar] [data-k3-slack-send],
-[data-k3-slack-bar] [data-k3-slack-send]:enabled:hover {
+[data-k3-slack-bar] [data-k3-btn="primary"] {
   margin-left: auto;
-  padding: 0 13px 0 11px;
-  color: #fff;
-  background: var(--k3-teal);
-}
-
-[data-k3-slack-bar] [data-k3-slack-send][data-armed] {
-  color: #fff;
-  background: var(--k3-pink);
-}
-
-[data-k3-slack-bar] button:focus-visible,
-[data-k3-slack-icon]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 
 [data-k3-slack-found] {
@@ -1722,4 +1593,97 @@ button[data-k3-slot-action]:enabled:hover {
     opacity: 1;
     transform: translateY(-2px);
   }
+}
+
+/* K3: the one button. 26 px high with small corners, in four kinds; see K3Button.tsx. */
+[data-k3-btn] {
+  display: inline-flex;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: pointer;
+}
+
+[data-k3-btn] svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+[data-k3-btn="icon"] {
+  width: 26px;
+  padding: 0;
+}
+
+[data-k3-btn]:enabled:hover,
+a[data-k3-btn]:hover,
+[data-k3-btn][aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--accent);
+}
+
+[data-k3-btn="action"],
+[data-k3-btn="action"]:enabled:hover {
+  border-color: color-mix(in srgb, #0891a6 40%, transparent);
+  color: #0891a6;
+  background: color-mix(in srgb, #0891a6 8%, transparent);
+}
+
+[data-k3-btn="action"]:enabled:hover {
+  background: color-mix(in srgb, #0891a6 18%, transparent);
+}
+
+[data-k3-btn="primary"],
+[data-k3-btn="primary"]:enabled:hover {
+  color: #fff;
+  background: #0891a6;
+}
+
+[data-k3-btn="primary"]:enabled:hover {
+  background: color-mix(in srgb, #0891a6 88%, #000);
+}
+
+[data-k3-btn][data-danger],
+[data-k3-btn][data-danger]:enabled:hover {
+  color: #db2777;
+}
+
+[data-k3-btn][data-armed],
+[data-k3-btn][data-armed]:enabled:hover {
+  border-color: transparent;
+  color: #fff;
+  background: #db2777;
+}
+
+[data-k3-btn]:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Resting after it acted: a grey outline with the minutes left. */
+[data-k3-btn="action"]:disabled {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  background: transparent;
+  opacity: 1;
+}
+
+[data-k3-btn]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+[data-k3-need-row] > [data-k3-btn] {
+  margin-right: 9px;
 }

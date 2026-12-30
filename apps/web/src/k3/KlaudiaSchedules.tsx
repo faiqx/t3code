@@ -5,7 +5,6 @@ import { PauseIcon, PlayIcon, ScrollTextIcon, StepForwardIcon } from "lucide-rea
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
 import {
@@ -17,6 +16,7 @@ import {
   TableRow,
 } from "~/components/ui/table";
 
+import { K3Button } from "./K3Button";
 import type { KlaudiaSchedule, KlaudiaScheduleAction, KlaudiaScheduleLog } from "./klaudiaPanel";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
@@ -100,34 +100,29 @@ function ScheduleRow({
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          <Button
-            size="xs"
-            variant={confirming ? "default" : "ghost"}
+          <K3Button
+            armed={confirming}
             disabled={busy || running}
             onClick={() => (confirming ? void act("run") : setConfirming(true))}
           >
             <StepForwardIcon />
             {confirming ? "Click again to run" : "Run now"}
-          </Button>
+          </K3Button>
           {schedule.state === "paused" ? (
-            <Button size="xs" variant="ghost" disabled={busy} onClick={() => void act("resume")}>
+            <K3Button disabled={busy} onClick={() => void act("resume")}>
               <PlayIcon />
               Resume
-            </Button>
+            </K3Button>
           ) : (
-            <Button size="xs" variant="ghost" disabled={busy} onClick={() => void act("pause")}>
+            <K3Button disabled={busy} onClick={() => void act("pause")}>
               <PauseIcon />
               Pause
-            </Button>
+            </K3Button>
           )}
-          <Button
-            size="xs"
-            variant={selected ? "default" : "ghost"}
-            onClick={() => klaudiaStore.toggleLog(schedule.unit)}
-          >
+          <K3Button pressed={selected} onClick={() => klaudiaStore.toggleLog(schedule.unit)}>
             <ScrollTextIcon />
             Log
-          </Button>
+          </K3Button>
         </div>
       </TableCell>
     </TableRow>
