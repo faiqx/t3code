@@ -30,6 +30,7 @@ import { Spinner } from "~/components/ui/spinner";
 
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import type { KlaudiaNotification, KlaudiaNotificationLine } from "./klaudiaPanel";
+import { KlaudiaReport } from "./KlaudiaReport";
 import { clockTime, dayLabel } from "./klaudiaTime";
 
 // A colour per automation, so a row can be placed without reading it.
@@ -159,13 +160,19 @@ function Detail({
           Delete
         </Button>
       </div>
-      <h3 className="text-base font-medium">{item.summary}</h3>
-      <div className="flex flex-col gap-1.5 text-sm">
-        {item.lines.map((line, index) => (
-          // oxlint-disable-next-line react/no-array-index-key -- the lines of a message never reorder
-          <Line key={index} line={line} />
-        ))}
-      </div>
+      {item.report ? (
+        <KlaudiaReport report={item.report} />
+      ) : (
+        <>
+          <h3 className="text-base font-medium">{item.summary}</h3>
+          <div className="flex flex-col gap-1.5 text-sm">
+            {item.lines.map((line, index) => (
+              // oxlint-disable-next-line react/no-array-index-key -- the lines of a message never reorder
+              <Line key={index} line={line} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

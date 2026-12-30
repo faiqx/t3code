@@ -61,6 +61,37 @@ export interface KlaudiaNotificationLine {
   readonly parts: readonly KlaudiaNotificationPart[];
 }
 
+export type KlaudiaReportTone = "good" | "bad" | "wait" | "muted";
+
+export interface KlaudiaReportRow {
+  readonly title: string;
+  /** What the row is about: a pull request ("clinic-os#11857") or a ticket id. */
+  readonly ref?: string;
+  readonly url?: string;
+  readonly sub?: string;
+  readonly pill?: string;
+  readonly tone?: KlaudiaReportTone;
+  readonly meta?: string;
+  readonly actionLabel?: string;
+  readonly actionUrl?: string;
+}
+
+/** A schedule's result as data, which the inbox draws as a page of rows instead of text. */
+export interface KlaudiaReport {
+  readonly title: string;
+  readonly note?: string;
+  readonly stats?: readonly {
+    readonly label: string;
+    readonly value: string;
+    readonly tone?: KlaudiaReportTone;
+  }[];
+  readonly groups: readonly {
+    readonly label?: string;
+    readonly tone?: KlaudiaReportTone;
+    readonly rows: readonly KlaudiaReportRow[];
+  }[];
+}
+
 /** One thing the automation told Faiq: a review run, a bug clock step, an on-call reminder. */
 export interface KlaudiaNotification {
   readonly id: string;
@@ -70,6 +101,8 @@ export interface KlaudiaNotification {
   /** One short line for the list; the whole message is in `lines`. */
   readonly summary: string;
   readonly lines: readonly KlaudiaNotificationLine[];
+  /** Set by schedules that send their result as data; older entries have text only. */
+  readonly report?: KlaudiaReport | null;
   readonly unread: boolean;
 }
 

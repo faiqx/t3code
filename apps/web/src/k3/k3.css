@@ -44,6 +44,15 @@
 
 /* K3: the kontrol dashboard. Surfaces and text follow the theme; the teal, the lavender blue
    and the state colours are Klaudia's own. */
+[data-k3-report] {
+  --k3-teal: #0891a6;
+  --k3-indigo: #5b6bf0;
+  --k3-amber: #d97706;
+  --k3-pink: #db2777;
+  --k3-green: #059669;
+  font-size: 13px;
+}
+
 [data-k3-home] {
   --k3-teal: #0891a6;
   --k3-indigo: #5b6bf0;
@@ -71,7 +80,8 @@
       0 0 / 32px 32px;
 }
 
-.dark [data-k3-home] {
+.dark [data-k3-home],
+.dark [data-k3-report] {
   --k3-teal: #2dd4e6;
   --k3-indigo: #7d8cf8;
   --k3-amber: #fbbf24;
@@ -306,6 +316,22 @@
   color: var(--foreground);
 }
 
+[data-k3-counts][data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-k3-counts][data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-k3-counts] [data-tone="good"] dd {
+  color: var(--k3-green);
+}
+
+[data-k3-counts] [data-tone="bad"] dd {
+  color: var(--k3-pink);
+}
+
 [data-k3-counts] [data-tone="wait"] dd {
   color: var(--k3-amber);
 }
@@ -453,4 +479,101 @@
   [data-k3-cols] {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* K3: a schedule's result as rows. Every row of a report sits on the same four columns. */
+[data-k3-report-row] {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 150px) 60px;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 38px;
+  border-top: 1px solid var(--border);
+  padding: 5px 0;
+}
+
+[data-k3-report] li:first-child {
+  border-top: 0;
+}
+
+[data-k3-report-row] small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-ref] {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--k3-teal);
+}
+
+[data-k3-report] a:hover {
+  text-decoration: underline;
+}
+
+[data-k3-report] [data-k3-go] {
+  text-align: right;
+}
+
+[data-k3-group] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+[data-k3-tone-dot] {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+
+[data-k3-tone-dot="good"] {
+  background: var(--k3-green);
+}
+
+[data-k3-tone-dot="bad"] {
+  background: var(--k3-pink);
+}
+
+[data-k3-tone-dot="wait"] {
+  background: var(--k3-amber);
+}
+
+[data-k3-tone-pill] {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+
+[data-k3-tone-pill="good"] {
+  color: color-mix(in srgb, var(--k3-green) 80%, var(--foreground));
+  background: color-mix(in srgb, var(--k3-green) 14%, transparent);
+}
+
+[data-k3-tone-pill="bad"] {
+  color: color-mix(in srgb, var(--k3-pink) 80%, var(--foreground));
+  background: color-mix(in srgb, var(--k3-pink) 12%, transparent);
+}
+
+[data-k3-tone-pill="wait"] {
+  color: color-mix(in srgb, var(--k3-amber) 75%, var(--foreground));
+  background: color-mix(in srgb, var(--k3-amber) 16%, transparent);
 }
