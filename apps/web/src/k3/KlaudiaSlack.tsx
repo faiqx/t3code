@@ -111,6 +111,23 @@ function IconAction({
   );
 }
 
+function dismiss(item: KlaudiaMention) {
+  void sendKlaudiaSlack("dismiss", item.id).then(
+    () => klaudiaSlackStore.refresh(),
+    failed("Could not dismiss it"),
+  );
+}
+
+function DismissButton({ item, disabled }: { item: KlaudiaMention; disabled?: boolean }) {
+  const [armed, click] = useSecondClick(() => dismiss(item));
+  return (
+    <K3Button armed={armed} disabled={disabled} onClick={click}>
+      <XIcon />
+      {armed ? "Click again to dismiss" : "Dismiss"}
+    </K3Button>
+  );
+}
+
 function Composer({ item, onAddress }: { item: KlaudiaMention; onAddress: OnAddress }) {
   const draft = item.draft ?? "";
   // What Faiq typed over the draft; null while the box still shows the draft as written.
@@ -171,6 +188,7 @@ function Composer({ item, onAddress }: { item: KlaudiaMention; onAddress: OnAddr
               {handing ? "Click again" : "Follow up in a thread"}
             </K3Button>
           ) : null}
+          <DismissButton item={item} disabled={busy} />
           <K3Button
             kind="primary"
             armed={sending}
@@ -204,8 +222,11 @@ function Card({
   now: number;
   onAddress: OnAddress;
 }) {
-  const act = (action: "dismiss" | "restore", title: string) =>
-    void sendKlaudiaSlack(action, item.id).then(() => klaudiaSlackStore.refresh(), failed(title));
+  const restore = () =>
+    void sendKlaudiaSlack("restore", item.id).then(
+      () => klaudiaSlackStore.refresh(),
+      failed("Could not bring it back"),
+    );
   return (
     <li data-k3-slack-item data-tone={toneOf(item.name)}>
       <span data-k3-slack-avatar aria-hidden>
@@ -225,16 +246,9 @@ function Card({
                 <ExternalLinkIcon />
               </IconAction>
             ) : null}
-            {isOpenMention(item) ? (
-              <IconAction label="Dismiss" onClick={() => act("dismiss", "Could not dismiss it")}>
-                <XIcon />
-              </IconAction>
-            ) : null}
+            {item.state === "drafting" ? <DismissButton item={item} /> : null}
             {item.state === "dismissed" ? (
-              <IconAction
-                label="Bring back"
-                onClick={() => act("restore", "Could not bring it back")}
-              >
+              <IconAction label="Bring back" onClick={restore}>
                 <Undo2Icon />
               </IconAction>
             ) : null}

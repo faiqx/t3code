@@ -132,6 +132,8 @@ describe("KlaudiaSlack", () => {
     }
 
     await page.getByRole("button", { name: "Dismiss" }).first().click();
+    expect(calls).toHaveLength(1);
+    await page.getByRole("button", { name: "Click again to dismiss" }).click();
     expect(calls[1]).toEqual({ path: "/api/slack/dismiss", body: { id: "C1-1.0" } });
 
     await page.getByRole("tab", { name: "Dismissed 1" }).click();
