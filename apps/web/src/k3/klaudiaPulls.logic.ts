@@ -87,10 +87,10 @@ export function pullLines(
   now: number,
 ): PullLine[] {
   const asOf = asOfIso ? hm(Date.parse(asOfIso)) : "just now";
-  const thread = (pull: KlaudiaPull, what: string, prompt: string, label = "Address it") =>
+  const thread = (pull: KlaudiaPull, what: string, prompt: string) =>
     ({
       kind: "thread",
-      label,
+      label: "Address it",
       title: `${pull.ref}: ${what}`,
       prompt: withFeedback(prompt),
     }) as const;
@@ -220,7 +220,7 @@ export function pullLines(
           tone: "good",
           lead: "Approved and ready to merge",
           rest: "",
-          action: thread(pull, "ready to merge", pullPrompts.ready([pull], asOf), "Merge"),
+          action: thread(pull, "ready to merge", pullPrompts.ready([pull], asOf)),
           needsMe: true,
           age,
         };
