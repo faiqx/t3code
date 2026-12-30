@@ -1468,3 +1468,11 @@ button[data-k3-slot-action]:enabled:hover {
   background: transparent;
   cursor: default;
 }
+
+/* K3: armed by a first click, the button is filled until the second click or four seconds. */
+[data-k3-home] [data-k3-address][data-armed],
+[data-k3-pulls] [data-k3-address][data-armed] {
+  border-color: var(--k3-teal);
+  color: #fff;
+  background: var(--k3-teal);
+}

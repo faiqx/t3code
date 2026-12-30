@@ -36,6 +36,7 @@ import { klaudiaPullsStore } from "./klaudiaPullsStore";
 import { clockTime } from "./klaudiaTime";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 import type { AddressRequest } from "./useAddressNeed";
+import { useSecondClick } from "./useSecondClick";
 
 const ICONS: Readonly<Record<PullIcon, LucideIcon>> = {
   review: MessageSquareIcon,
@@ -63,31 +64,36 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
     klaudiaAddressStore.getSnapshot,
   );
   const action = line.action;
-  if (action === null || (action.kind === "thread" && !onAddress)) return <span />;
   const key = `pull:${line.pull.url}`;
-  // After a click the button rests, so the same work is not started twice.
-  const left = (rests[key] ?? 0) - now;
   const wake = () => klaudiaAddressStore.wake(key);
+  // A nudge is a Slack message and a thread is real work, so either takes a second click.
+  const [armed, click] = useSecondClick(() => {
+    if (action === null) return;
+    klaudiaAddressStore.rest(key, now);
+    const done =
+      action.kind === "nudge"
+        ? sendNudge(action.urls)
+        : (onAddress?.({ title: action.title, prompt: action.prompt }) ?? Promise.resolve(false));
+    void done.then((ok) => (ok ? undefined : wake()), wake);
+  });
+  if (action === null || (action.kind === "thread" && !onAddress)) return <span />;
+  // After it acted the button rests, so the same work is not started twice.
+  const left = (rests[key] ?? 0) - now;
   return (
     <button
       type="button"
       data-k3-address
+      data-armed={armed ? "" : undefined}
       aria-label={`${action.label}: ${line.pull.ref}`}
       disabled={left > 0}
-      onClick={() => {
-        klaudiaAddressStore.rest(key, now);
-        const done =
-          action.kind === "nudge"
-            ? sendNudge(action.urls)
-            : (onAddress?.({ title: action.title, prompt: action.prompt }) ??
-              Promise.resolve(false));
-        void done.then((ok) => (ok ? undefined : wake()), wake);
-      }}
+      onClick={click}
     >
       {left > 0 ? <TimerIcon /> : action.kind === "nudge" ? <BellRingIcon /> : <BotIcon />}
       {left > 0
         ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
-        : action.label}
+        : armed
+          ? "Click again"
+          : action.label}
     </button>
   );
 }

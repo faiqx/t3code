@@ -189,21 +189,6 @@ const FEEDBACK = `When you are done: if a Klaudia tool, skill or rule got in you
 // The failed-schedule request already writes to Klaudia-Kontrol, so there it is the same message.
 const FEEDBACK_SAME =
   "If a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), add it to that same message with what you ran, what happened and what you expected.";
-// The words a reviewer is asked back with, fixed here so every nudge reads the same.
-const NUDGE = [
-  "Reviewed, and the comments are addressed:",
-  "Hi <name>, Klaudia here. Could you take another look at <repo>#<N>, please? Your comments are addressed.",
-  "https://github.com/noscai/<repo>/pull/<N>",
-  "",
-  "Approved, and a later push reset the approval:",
-  "Hi <name>, Klaudia here. Could you approve <repo>#<N> again, please? A later push reset your approval.",
-  "https://github.com/noscai/<repo>/pull/<N>",
-  "",
-  "Several for the same person:",
-  "Hi <name>, Klaudia here. Could you take another look at these, please? Your comments are addressed.",
-  "https://github.com/noscai/<repo>/pull/<N>",
-  "https://github.com/noscai/<repo>/pull/<N>",
-].join("\n");
 /** A pull request waits this long for a re-check before the dashboard asks about it. */
 export const RECHECK_AFTER = 2 * 60 * 60_000;
 /** How long a pull request waits for a first review, and after a nudge, before it is Faiq's. */
@@ -268,8 +253,6 @@ export const pullPrompts = {
     `The open pull requests check of ${asOf} lists these with a review to address, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now)).join("\n")}\n\nRead each one as it stands now and leave out any that no longer has a review waiting on us.\n\nFirst look for the thread that opened it (t3_thread_search for the number and the branch). If you find one, address nothing yourself: send it the pull request and the open comments with t3_thread_send and ask it to address them.\nIf no thread owns it, address it yourself by CLAUDE.md § Addressing PR review comments: fix what is valid, push, reply to every comment, resolve every thread. Work in its worktree if it still exists, otherwise wt new on the branch. Do not merge dev into it unless it conflicts.\n\nTell me per pull request whom you nudged or what you changed.`,
   checks: (list: readonly KlaudiaPull[], asOf: string, now: number) =>
     `The open pull requests check of ${asOf} lists these with failing checks or a conflict, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now, `: ${failing(pull)}`)).join("\n")}\n\nRead each one's checks as they stand now and leave out any that is green again. PR Size Walkthrough, Vercel and cancelled checks do not count.\n\nFor each failing check read the log. If it is flaky (red on the base branch too, or outside what the diff touches), re-run the failed jobs once and say so.\nIf the diff caused it, or it conflicts: first look for the thread that opened it (t3_thread_search for the number and the branch) and, if you find one, send it the failing check and the line that fails with t3_thread_send and ask it to fix it. If no thread owns it, fix it yourself in its worktree (wt new on the branch if it is gone) and push.\n\nTell me per pull request what failed, why, and whom you nudged or what you did.`,
-  recheck: (list: readonly KlaudiaPull[], asOf: string) =>
-    `These pull requests were reviewed, the review is addressed, and nobody has come back to them for more than 2 hours (open pull requests check of ${asOf}):\n${list.map((pull) => `- ${pull.ref}, reviewed by ${pull.reviewers.join(", ") || "nobody named"}`).join("\n")}\n\nFirst check each one as it stands now. Leave out, and tell me about, any that has since been approved or reviewed again, or that still has an open thread, a failing check or a conflict that is ours to fix. For the rest, send a Slack DM to each person who reviewed it, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me whom you nudged and what you left out.`,
 };
 
 /** Every request to a new thread ends with where to report what got in its way. */
@@ -453,7 +436,12 @@ export function homeNeeds(input: {
     }
 
     // Reviewed, addressed, and nobody has come back: the one state nothing else chases.
-    const unchecked = of("recheck").filter((pull) => now - time(pull.since) >= RECHECK_AFTER);
+    // The reviewers are asked back by the fixed nudge, and again once that is three hours old.
+    const unchecked = of("recheck").filter(
+      (pull) =>
+        now - time(pull.since) >= RECHECK_AFTER &&
+        (!pull.nudged || now - time(pull.nudged.time) >= REVIEW_AFTER),
+    );
     if (unchecked.length > 0) {
       needs.push({
         key: "recheck",
@@ -462,7 +450,7 @@ export function homeNeeds(input: {
         title: "Waiting for a re-check",
         detail: refs(unchecked),
         target,
-        address: pullPrompts.recheck(unchecked, asOf),
+        nudge: unchecked.map((pull) => pull.url),
       });
     }
   }

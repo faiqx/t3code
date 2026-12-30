@@ -17,6 +17,7 @@ import {
 } from "./klaudiaHome.logic";
 import { FACES, MOODS } from "./klaudiaFaces";
 import type { AddressRequest } from "./useAddressNeed";
+import { useSecondClick } from "./useSecondClick";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
@@ -93,6 +94,13 @@ export function Need({
     klaudiaAddressStore.getSnapshot,
   );
   const address = need.address;
+  // A nudge is a Slack message to colleagues, so it takes a second click.
+  const [nudging, nudge] = useSecondClick(() => {
+    klaudiaAddressStore.rest(need.key, now);
+    void sendNudge(need.nudge ?? []).then((sent) =>
+      sent ? undefined : klaudiaAddressStore.wake(need.key),
+    );
+  });
   // After a click the button rests, so the same work is not started twice.
   const left = (rests[need.key] ?? 0) - now;
   return (
@@ -131,17 +139,15 @@ export function Need({
           data-k3-address
           aria-label={`Nudge: ${need.title}`}
           disabled={left > 0}
-          onClick={() => {
-            klaudiaAddressStore.rest(need.key, now);
-            void sendNudge(need.nudge ?? []).then((sent) =>
-              sent ? undefined : klaudiaAddressStore.wake(need.key),
-            );
-          }}
+          data-armed={nudging ? "" : undefined}
+          onClick={nudge}
         >
           {left > 0 ? <TimerIcon /> : <BellRingIcon />}
           {left > 0
             ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
-            : "Nudge"}
+            : nudging
+              ? "Click again"
+              : "Nudge"}
         </button>
       ) : null}
     </li>

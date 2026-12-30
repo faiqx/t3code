@@ -165,7 +165,12 @@ export function pullLines(
         );
       case "recheck": {
         const who = pull.reviewers;
-        const due = now - Date.parse(pull.since) >= RECHECK_AFTER;
+        const nudged = pull.nudged ?? null;
+        // Asked back by the fixed nudge once it has waited two hours, and again three hours
+        // after the last one.
+        const due =
+          now - Date.parse(pull.since) >= RECHECK_AFTER &&
+          (nudged === null || now - Date.parse(nudged.time) >= REVIEW_AFTER);
         return {
           pull,
           lane: "reviewer",
@@ -175,10 +180,10 @@ export function pullLines(
             who.length === 0
               ? "Nobody has looked again"
               : `${people(who)} ${who.length === 1 ? "has" : "have"} not looked again`,
-          rest: ` since it was addressed ${gap(pull.since, now)} ago`,
-          action: due
-            ? thread(pull, "waiting for a re-check", pullPrompts.recheck([pull], asOf), "Nudge")
-            : null,
+          rest: ` since it was addressed ${gap(pull.since, now)} ago${
+            nudged ? `, nudged ${gap(nudged.time, now)} ago` : ""
+          }`,
+          action: due ? { kind: "nudge", label: "Nudge", urls: [pull.url] } : null,
           needsMe: due,
           age,
         };

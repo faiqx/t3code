@@ -33,7 +33,7 @@ const pull = (
 const BODIES: Record<string, unknown> = {
   "/api/pulls": {
     time: ago(10),
-    report: { title: "8 open pull requests", groups: [] },
+    report: { title: "9 open pull requests", groups: [] },
     pulls: [
       pull("review", "clinic-os#11843", "Pro letter PDF keeps every part", { since: ago(1500) }),
       pull("conflict", "clinic-os-admin#12643", "tell the doctor when the letter PDF is refused", {
@@ -49,6 +49,10 @@ const BODIES: Record<string, unknown> = {
       }),
       pull("recheck", "clinic-os-admin#12707", "follow only this editor's own save", {
         reviewers: ["ramaardanaa"],
+      }),
+      pull("recheck", "clinic-os-admin#12701", "keep the cursor where it was", {
+        reviewers: ["ericjchang"],
+        nudged: { time: ago(20), logins: ["ericjchang"], count: 1 },
       }),
       pull("waiting", "clinic-os#11916", "deleting a document takes its lab values", {
         requested: ["ramaardanaa", "ericjchang"],
@@ -124,6 +128,12 @@ describe("KlaudiaPulls", () => {
     await expect.element(page.getByText(", Taufik was nudged 3 h 20 min ago")).toBeVisible();
     expect(document.querySelectorAll("[data-k3-pull]").length).toBe(5);
 
+    // The first click only arms the button; the second one acts.
+    await page.getByRole("button", { name: "Address it: clinic-os#11843" }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Address it: clinic-os#11843" }))
+      .toHaveTextContent("Click again");
+    expect(started).toHaveLength(0);
     await page.getByRole("button", { name: "Address it: clinic-os#11843" }).click();
     expect(started[0]?.title).toBe("clinic-os#11843: review to address");
     expect(started[0]?.prompt).toContain("https://github.com/noscai/clinic-os/pull/11843");
@@ -132,26 +142,38 @@ describe("KlaudiaPulls", () => {
       .element(page.getByRole("button", { name: "Address it: clinic-os#11843" }))
       .toBeDisabled();
 
+    // A nudge is sent as it is, for a first review and for a re-check alike: no thread starts.
     await page.getByRole("button", { name: "Nudge: clinic-os#11926" }).click();
+    await page.getByRole("button", { name: "Nudge: clinic-os#11926" }).click();
+    await page.getByRole("button", { name: "Nudge: clinic-os-admin#12707" }).click();
+    await page.getByRole("button", { name: "Nudge: clinic-os-admin#12707" }).click();
     expect(calls).toEqual([
       {
         path: "/api/pulls/nudge",
         body: { urls: ["https://github.com/noscai/clinic-os/pull/11926"] },
       },
+      {
+        path: "/api/pulls/nudge",
+        body: { urls: ["https://github.com/noscai/clinic-os-admin/pull/12707"] },
+      },
     ]);
+    expect(started).toHaveLength(1);
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
 
     // Everything, with the ones a thread already has.
-    await page.getByRole("tab", { name: "All 8" }).click();
+    await page.getByRole("tab", { name: "All 9" }).click();
     await expect.element(page.getByText(", Cherry-Picker was asked 35 min ago")).toBeVisible();
     await expect
       .element(page.getByText(", Restorable HR owns it and is asked after the next check"))
       .toBeVisible();
     await expect.element(page.getByText(", Rama and Eric were nudged 35 min ago")).toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(8);
+    await expect
+      .element(page.getByText("since it was addressed 5 h ago, nudged 20 min ago"))
+      .toBeVisible();
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(9);
     expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(5);
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({

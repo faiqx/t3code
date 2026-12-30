@@ -379,7 +379,7 @@ describe("KlaudiaHome", () => {
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
-    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(6);
+    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(5);
     const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
     await degraded.click();
     expect(addressed).toHaveLength(1);
@@ -406,14 +406,10 @@ describe("KlaudiaHome", () => {
     // Only the one that has waited more than two hours is chased, with its reviewer named.
     await expect.element(needs.getByText("Waiting for a re-check")).toBeVisible();
     await expect.element(needs.getByText("Failing CI to address")).toBeVisible();
-    await screen
-      .getByRole("button", {
-        name: "Address it: Waiting for a re-check",
-      })
-      .click();
-    expect(addressed[2]).toContain("- clinic-os#11899, reviewed by ramaardanaa");
-    expect(addressed[2]).not.toContain("clinic-os#11900");
-    expect(addressed[2]).toContain("Could you take another look at <repo>#<N>, please?");
+    // The reviewers are asked back by the fixed nudge, not by a new thread.
+    await expect
+      .element(screen.getByRole("button", { name: "Nudge: Waiting for a re-check" }))
+      .toBeVisible();
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
