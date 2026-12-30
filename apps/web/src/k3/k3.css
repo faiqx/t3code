@@ -710,3 +710,23 @@
   border-top: 1px solid var(--border);
   padding-top: 12px;
 }
+
+[data-k3-home] [data-k3-chat-button] {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #0891a6;
+  transition: background-color 120ms ease-out;
+}
+
+[data-k3-home] [data-k3-chat-button]:hover {
+  background: #0a7f92;
+}
+
+[data-k3-home] [data-k3-chat-button]:disabled {
+  cursor: default;
+  opacity: 0.45;
+}

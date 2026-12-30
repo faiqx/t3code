@@ -180,10 +180,16 @@ export function KlaudiaFloat<T extends HomeThread>({
               Pin thread
             </Button>
           ) : (
-            <Button size="sm" disabled={onKlaudiaThread} onClick={() => show("chat")}>
-              <MessageCircleIcon />
-              Chat
-            </Button>
+            // Round and teal with a white mark, like the composer's send button.
+            <button
+              type="button"
+              data-k3-chat-button
+              aria-label="Chat"
+              disabled={onKlaudiaThread}
+              onClick={() => show("chat")}
+            >
+              <MessageCircleIcon className="size-4" />
+            </button>
           )}
           <div className="flex-1" />
           <div className="relative">
