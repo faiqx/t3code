@@ -64,11 +64,10 @@
       color-mix(in srgb, var(--k3-indigo) 14%, transparent),
       transparent 60%
     ),
-    /* The grid of her banner in fine teal lines, running out three quarters down. */
-    linear-gradient(180deg, transparent, var(--background) 75%),
-    linear-gradient(color-mix(in srgb, var(--k3-teal) 18%, transparent) 1px, transparent 1px) 0 0 /
+    /* The grid of her banner in fine teal lines, across the whole page. */
+    linear-gradient(color-mix(in srgb, var(--k3-teal) 14%, transparent) 1px, transparent 1px) 0 0 /
       32px 32px,
-    linear-gradient(90deg, color-mix(in srgb, var(--k3-teal) 18%, transparent) 1px, transparent 1px)
+    linear-gradient(90deg, color-mix(in srgb, var(--k3-teal) 14%, transparent) 1px, transparent 1px)
       0 0 / 32px 32px;
 }
 
