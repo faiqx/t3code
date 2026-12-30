@@ -573,7 +573,7 @@
 /* K3: a schedule's result as rows. Every row of a report sits on the same four columns. */
 [data-k3-report-row] {
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 150px) 60px;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 190px) 60px;
   column-gap: 12px;
   align-items: center;
   min-height: 38px;
