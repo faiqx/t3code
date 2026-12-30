@@ -176,6 +176,39 @@ const BODIES: Record<string, unknown> = {
         title: "t",
         since: new Date(NOW - 9 * 3_600_000).toISOString(),
         reviewers: [],
+        branch: "fix/lab-copies",
+        checks: ["Lint"],
+        key: "clinic-os#11843@abc:ci",
+        streak: 3,
+        asked: null,
+      },
+      // Handed to its thread ten minutes ago, and one the check has seen only once: neither
+      // is Faiq's yet.
+      {
+        group: "ci",
+        ref: "clinic-os-admin#12709",
+        url: "u2",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: [],
+        key: "clinic-os-admin#12709@abc:ci",
+        streak: 2,
+        asked: {
+          thread: "t7",
+          title: "Email replay",
+          time: new Date(NOW - 10 * 60_000).toISOString(),
+        },
+      },
+      {
+        group: "review",
+        ref: "clinic-os-admin#12701",
+        url: "u3",
+        title: "t",
+        since: new Date(NOW - 9 * 3_600_000).toISOString(),
+        reviewers: ["ramaardanaa"],
+        key: "clinic-os-admin#12701@abc:review:1",
+        streak: 1,
+        asked: null,
       },
       // Addressed three hours ago and nobody came back; the other one only twenty minutes ago.
       {
@@ -317,7 +350,7 @@ describe("KlaudiaHome", () => {
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
-    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(5);
+    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(6);
     const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
     await degraded.click();
     expect(addressed).toHaveLength(1);
@@ -332,6 +365,9 @@ describe("KlaudiaHome", () => {
     await expect.element(degraded).toBeDisabled();
     await expect.element(degraded).toHaveTextContent("10 min");
 
+    // Only the pull request no thread took is left; the one handed over and the one seen once are not.
+    await expect.element(needs.getByText("clinic-os#11843 · 1 with no thread")).toBeVisible();
+    await expect.element(needs.getByText(/Review.? to address/)).not.toBeInTheDocument();
     await screen.getByRole("button", { name: "Address it: Approved and ready to merge" }).click();
     expect(addressed[1]).toContain("Nudge nobody");
     // Only the one that has waited more than two hours is chased, with its reviewer named.

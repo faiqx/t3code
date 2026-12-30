@@ -43,4 +43,6 @@ export const klaudiaPullsStore = {
     };
   },
   getSnapshot: () => snapshot,
+  /** Reads the list again now, after something here changed it. */
+  refresh,
 };

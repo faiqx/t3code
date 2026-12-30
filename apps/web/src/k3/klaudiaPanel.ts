@@ -194,6 +194,20 @@ export interface KlaudiaPull {
   readonly since: string;
   /** The people who have reviewed it, by GitHub login. */
   readonly reviewers: readonly string[];
+  /** The pull request's own branch. */
+  readonly branch?: string;
+  /** The names of its failing checks. */
+  readonly checks?: readonly string[];
+  /** Names the state K3 hands to the owning thread, once: null where there is none to hand. */
+  readonly key?: string | null;
+  /** For how many checks in a row it has been in that state. */
+  readonly streak?: number;
+  /** The thread that state was handed to, and when. */
+  readonly asked?: {
+    readonly thread: string;
+    readonly title: string;
+    readonly time: string;
+  } | null;
 }
 
 /** Faiq's open pull requests as the half-hourly check last wrote them. */
@@ -204,5 +218,24 @@ export interface KlaudiaPulls {
 }
 
 export const fetchKlaudiaPulls = () => request<KlaudiaPulls>("/api/pulls");
+
+/**
+ * Takes the states for one thread before they are sent to it, and answers with the ones that
+ * were still free: a state another window took a moment ago is not sent twice.
+ */
+export const claimKlaudiaPulls = (keys: readonly string[], thread: string, title: string) =>
+  request<{ ok: true; claimed: string[] }>("/api/pulls/claim", {
+    method: "POST",
+    headers: { "X-K3": "1" },
+    body: JSON.stringify({ keys, thread, title }),
+  });
+
+/** Gives states back when their message could not be sent. */
+export const releaseKlaudiaPulls = (keys: readonly string[]) =>
+  request<{ ok: true }>("/api/pulls/release", {
+    method: "POST",
+    headers: { "X-K3": "1" },
+    body: JSON.stringify({ keys }),
+  });
 
 export const fetchKlaudiaWorktrees = () => request<KlaudiaWorktrees>("/api/worktrees");

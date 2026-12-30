@@ -38,6 +38,7 @@ import { useAddressNeed } from "./useAddressNeed";
 import { useAskKontrol } from "./useAskKontrol";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaFloat } from "./KlaudiaFloat";
+import { usePullDispatch } from "./usePullDispatch";
 import { KlaudiaHome } from "./KlaudiaHome";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
@@ -121,7 +122,12 @@ function useHomeThreads() {
   const all = useQuietThreadShells(true);
   // Each thread's agents, by the thread they answer to in the end.
   const agents = new Map<string, string[]>();
+  // The pull requests each thread linked, its agents' included: that thread owns them.
+  const pulls = new Map<string, string[]>();
   for (const thread of all) {
+    const root = isListedThreadLineage(thread.lineage) ? thread.id : thread.lineage.rootThreadId;
+    const urls = thread.pullRequests?.map((link) => link.url) ?? [];
+    if (urls.length > 0) pulls.set(root, [...(pulls.get(root) ?? []), ...urls]);
     if (isListedThreadLineage(thread.lineage)) continue;
     const of = agents.get(thread.lineage.rootThreadId) ?? [];
     of.push(thread.id);
@@ -132,6 +138,7 @@ function useHomeThreads() {
     .map((thread) => ({
       ...thread,
       agentIds: agents.get(thread.id) ?? [],
+      pullUrls: pulls.get(thread.id) ?? [],
       // An orchestrator waiting for its agents is reported as idle; it is still at work.
       holdsBackgroundWork: threadFollowsConnection(thread),
       backgroundAgents: thread.pendingBackgroundTasks.filter((task) => task.kind === "subagent")
@@ -174,6 +181,13 @@ function HomeView() {
       onOpenThread={useOpenHomeThread(threads)}
     />
   );
+}
+
+// Always there, whatever is on screen: a pull request's review or failing checks go to the
+// thread that owns it as soon as the check has confirmed them.
+function PullDispatch() {
+  usePullDispatch(useHomeThreads());
+  return null;
 }
 
 // Klaudia in the corner, with the app's threads and the thread on screen.
@@ -234,6 +248,7 @@ export function KlaudiaChatHost() {
       {/* The stock sheet backdrop is the page's own colour, which on a light theme dims
           nothing, so the grey comes from this layer just beneath the sheet. */}
       <div data-k3-dim={shown ? "on" : "off"} aria-hidden />
+      <PullDispatch />
       {shown ? null : <FloatHost />}
       <Sheet open={shown} onOpenChange={(next) => (next ? undefined : klaudiaChatStore.close())}>
         <SheetPopup
