@@ -174,6 +174,12 @@ export interface HomeNeed {
 
 const INBOX = "the K3 inbox (GET http://127.0.0.1:3791/api/notifications)";
 const KLAUDIA_CORE = "74780ed5-fc85-44cc-b561-dd662b8f5a04";
+// Every request ends with this, so what gets in a thread's way reaches the one thread that
+// may change Klaudia's tools and rules. Only real obstacles, or it would report on every run.
+const FEEDBACK = `When you are done: if a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), send one message to the Klaudia-Core thread (t3_thread_send to ${KLAUDIA_CORE}) with what you ran, what happened and what you expected. Do not fix it yourself. If nothing got in your way, send nothing.`;
+// The failed-schedule request already writes to Klaudia-Core, so there it is the same message.
+const FEEDBACK_SAME =
+  "If a Klaudia tool, skill or rule got in your way during this run (it failed, was missing a step, was out of date, or contradicted another rule), add it to that same message with what you ran, what happened and what you expected.";
 // The words a reviewer is nudged with, fixed here so every nudge reads the same.
 const NUDGE = [
   "Never reviewed:",
@@ -392,7 +398,14 @@ export function homeNeeds(input: {
       });
     }
   }
-  return needs;
+  return needs.map((need) =>
+    need.address
+      ? {
+          ...need,
+          address: `${need.address}\n\n${need.key === "schedules" ? FEEDBACK_SAME : FEEDBACK}`,
+        }
+      : need,
+  );
 }
 
 export type HomeMood = "quiet" | "working" | "waiting" | "trouble" | "night";

@@ -279,6 +279,8 @@ describe("KlaudiaHome", () => {
       "- slot 6 p3320-rank (stack 0 of 3 up): no thread is linked to it",
     );
     expect(addressed[0]).toContain("Tear nothing down without my go");
+    // Every request ends by asking for what got in the way, sent to Klaudia-Core.
+    expect(addressed[0]).toContain("If nothing got in your way, send nothing.");
     // Then the button rests for ten minutes, so a second click starts nothing.
     await expect.element(degraded).toBeDisabled();
     await expect.element(degraded).toHaveTextContent("10 min");
