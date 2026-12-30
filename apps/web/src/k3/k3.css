@@ -1027,8 +1027,12 @@ button[data-k3-slot]:focus-visible {
   font-size: 12px;
 }
 
+/* Tall enough for a two-line name and the pill, whatever the name's length, so the facts
+   below never move from slot to slot. */
 [data-k3-slot-detail] header {
   display: flex;
+  height: 56px;
+  flex: none;
   align-items: center;
   gap: 10px;
 }
@@ -1053,6 +1057,9 @@ button[data-k3-slot]:focus-visible {
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 [data-k3-slot-pill] {
