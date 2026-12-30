@@ -8,12 +8,11 @@ import {
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
-import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
-import { isHomeDraftOpen } from "../../homeDraft";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -26,6 +25,7 @@ import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { K3BrandMark } from "../../k3/K3BrandMark";
+import { klaudiaChatStore } from "../../k3/klaudiaChatStore";
 import { KlaudiaDock } from "../../k3/KlaudiaDock";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -191,7 +191,6 @@ function HistoryNavigationButton({
 
 function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
   const gt = useGT();
-  const router = useRouter();
   return (
     <Link
       aria-label={gt`T3 Code home`}
@@ -202,8 +201,9 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
       onClick={(event) => {
         // Modified clicks open another tab or window.
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        // Home would replace itself with this same draft, leaving a duplicate Back stop.
-        if (isHomeDraftOpen(router)) event.preventDefault();
+        // K3: the mark opens the kontrol dashboard over whatever page is open.
+        event.preventDefault();
+        klaudiaChatStore.show("home");
       }}
       to="/"
     >

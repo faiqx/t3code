@@ -1,0 +1,390 @@
+/* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
+// K3: what the kontrol dashboard says. Fixed rules over data the app already holds (its
+// threads) and the panel service already serves (inbox, schedules, worktree slots); nothing
+// here is generated.
+import type {
+  KlaudiaNotification,
+  KlaudiaSchedule,
+  KlaudiaWorktree,
+  KlaudiaWorktrees,
+} from "./klaudiaPanel";
+import type { KlaudiaView } from "./klaudiaChatStore";
+
+/** What of a T3 thread the dashboard reads. The app's thread rows fit it as they are. */
+export interface HomeThread {
+  readonly environmentId: string;
+  readonly id: string;
+  readonly title: string;
+  readonly branch: string | null;
+  readonly worktreePath: string | null;
+  readonly updatedAt: string;
+  readonly archivedAt: string | null;
+  readonly deletedAt: string | null;
+  readonly hasPendingApprovals: boolean;
+  readonly hasPendingUserInput: boolean;
+  readonly pendingUserInputAt?: string | null | undefined;
+  readonly pendingSubagentRequest?: "approval" | "user_input" | null | undefined;
+  readonly hasActionableProposedPlan: boolean;
+  readonly remoteWorking?: boolean | undefined;
+  readonly blockedOnThreadWait?: boolean | undefined;
+  readonly runningSubagentCount?: number | undefined;
+  readonly latestRun: {
+    readonly status: string;
+    readonly requestedAt: string | null;
+    readonly startedAt: string | null;
+    readonly completedAt: string | null;
+  } | null;
+  readonly runtime: {
+    readonly status: string;
+    readonly activityStartedAt?: string | null | undefined;
+    readonly lastErrorClass?: string | null | undefined;
+    readonly usageLimitResetAt?: string | null | undefined;
+  } | null;
+}
+
+export type SessionState = "waiting" | "running" | "error";
+
+export interface HomeSession<T extends HomeThread = HomeThread> {
+  readonly thread: T;
+  readonly state: SessionState;
+  /** What it waits for, what it runs with, or why it stopped. */
+  readonly note: string | null;
+  /** Since when it has been in this state, if known. */
+  readonly since: string | null;
+}
+
+export interface HomeSessions<T extends HomeThread = HomeThread> {
+  readonly rows: readonly HomeSession<T>[];
+  readonly running: number;
+  readonly waiting: number;
+  readonly error: number;
+  readonly doneToday: number;
+}
+
+const OPEN_RUN = new Set(["preparing", "queued", "starting", "running", "waiting"]);
+const DAY = 86_400_000;
+const sameDay = (iso: string, now: number) =>
+  new Date(iso).toDateString() === new Date(now).toDateString();
+const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : Number.NaN);
+
+function slotOf(thread: HomeThread, slots: readonly KlaudiaWorktree[]): number | null {
+  for (const slot of slots) {
+    if (thread.worktreePath?.includes(`/worktrees/${slot.slug}`)) return slot.slot;
+    if (slot.branch !== null && thread.branch === slot.branch) return slot.slot;
+  }
+  return null;
+}
+
+/**
+ * The sessions worth a row: those waiting for an answer first, then those at work (longest
+ * first), then those whose last run failed in the past day. Finished ones are only counted.
+ */
+export function homeSessions<T extends HomeThread>(
+  threads: readonly T[],
+  slots: readonly KlaudiaWorktree[],
+  now: number,
+): HomeSessions<T> {
+  const rows: HomeSession<T>[] = [];
+  let doneToday = 0;
+  for (const thread of threads) {
+    if (thread.archivedAt || thread.deletedAt) continue;
+    const run = thread.latestRun;
+    const working =
+      thread.remoteWorking === true ||
+      (OPEN_RUN.has(thread.runtime?.status ?? "idle") && thread.blockedOnThreadWait !== true);
+    const approval = thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval";
+    const question = thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input";
+    if (approval || question || (thread.hasActionableProposedPlan && !working)) {
+      rows.push({
+        thread,
+        state: "waiting",
+        note: approval ? "needs an approval" : question ? "asks a question" : "plan to review",
+        since: thread.pendingUserInputAt ?? run?.startedAt ?? null,
+      });
+    } else if (working) {
+      const agents = thread.runningSubagentCount ?? 0;
+      const slot = slotOf(thread, slots);
+      const notes = [
+        agents > 0 ? `${agents} ${agents === 1 ? "agent" : "agents"}` : null,
+        slot === null ? null : `slot ${slot}`,
+      ].filter(Boolean);
+      rows.push({
+        thread,
+        state: "running",
+        note: notes.length > 0 ? notes.join(" · ") : null,
+        since: thread.runtime?.activityStartedAt ?? run?.startedAt ?? run?.requestedAt ?? null,
+      });
+    } else if (run?.status === "failed" && now - time(run.completedAt) < DAY) {
+      rows.push({
+        thread,
+        state: "error",
+        note:
+          thread.runtime?.usageLimitResetAt || thread.runtime?.lastErrorClass === "usage_limit"
+            ? "usage limit"
+            : "stopped on an error",
+        since: run.completedAt,
+      });
+    } else if (run?.status === "completed" && run.completedAt && sameDay(run.completedAt, now)) {
+      doneToday += 1;
+    }
+  }
+  const order: Record<SessionState, number> = { waiting: 0, running: 1, error: 2 };
+  rows.sort(
+    (a, b) =>
+      order[a.state] - order[b.state] ||
+      (a.state === "error" ? time(b.since) - time(a.since) : time(a.since) - time(b.since)) ||
+      a.thread.title.localeCompare(b.thread.title),
+  );
+  const count = (state: SessionState) => rows.filter((row) => row.state === state).length;
+  return {
+    rows,
+    running: count("running"),
+    waiting: count("waiting"),
+    error: count("error"),
+    doneToday,
+  };
+}
+
+export interface HomeNeed {
+  readonly key: string;
+  /** The short mark in the tile: a count, time left, or "!". */
+  readonly mark: string;
+  readonly hot: boolean;
+  readonly title: string;
+  readonly detail: string;
+  readonly action: string;
+  /** Where the action leads: a thread, or one of the overlay's views. */
+  readonly target:
+    | { readonly kind: "thread"; readonly environmentId: string; readonly id: string }
+    | { readonly kind: "view"; readonly view: KlaudiaView };
+}
+
+const names = (titles: readonly string[]) =>
+  titles.length <= 2
+    ? titles.join(" · ")
+    : `${titles.slice(0, 2).join(" · ")} and ${titles.length - 2} more`;
+const flat = (notification: KlaudiaNotification) =>
+  notification.lines.map((line) => line.parts.map((part) => part.text).join("")).join("\n");
+const hm = (at: number) =>
+  new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+
+/** Pull requests under "Approved, ready to merge" in the newest open pull requests report. */
+function approvedPulls(notifications: readonly KlaudiaNotification[]) {
+  const report = notifications.find((notification) => notification.source === "open-prs");
+  if (!report) return null;
+  const pulls: string[] = [];
+  let inside = false;
+  for (const line of report.lines) {
+    const text = line.parts.map((part) => part.text).join("");
+    if (!line.bullet && !line.indent && text.trimEnd().endsWith(":")) {
+      inside = /^approved, ready to merge/i.test(text);
+      continue;
+    }
+    if (!inside) continue;
+    for (const part of line.parts) {
+      if (part.kind === "link" && /#\d+$/.test(part.text)) pulls.push(part.text);
+    }
+  }
+  return { pulls, time: report.time };
+}
+
+/** A bug clock warning of the past day that no later pick has answered, with its deadline. */
+function bugDeadline(notifications: readonly KlaudiaNotification[], now: number) {
+  // Newest first, so a pick met before the warning is a later one.
+  for (const notification of notifications) {
+    if (notification.source !== "bug-clock") continue;
+    const sent = time(notification.time);
+    if (now - sent > DAY) return null;
+    if (/^picked into/i.test(notification.summary)) return null;
+    const due = /No pick PR open yet.*?\(due (\d{2}):(\d{2})\)/.exec(notification.summary);
+    if (!due) continue;
+    const at = new Date(sent);
+    at.setHours(Number(due[1]), Number(due[2]), 0, 0);
+    if (at.getTime() < sent) at.setDate(at.getDate() + 1);
+    return at.getTime();
+  }
+  return null;
+}
+
+export function homeNeeds(input: {
+  readonly sessions: HomeSessions;
+  readonly notifications: readonly KlaudiaNotification[];
+  readonly schedules: readonly KlaudiaSchedule[];
+  readonly worktrees: KlaudiaWorktrees | null;
+  readonly now: number;
+}): HomeNeed[] {
+  const { sessions, notifications, schedules, worktrees, now } = input;
+  const needs: HomeNeed[] = [];
+  const thread = (session: HomeSession) =>
+    ({
+      kind: "thread",
+      environmentId: session.thread.environmentId,
+      id: session.thread.id,
+    }) as const;
+
+  const waiting = sessions.rows.filter((row) => row.state === "waiting");
+  if (waiting[0]) {
+    needs.push({
+      key: "waiting",
+      mark: String(waiting.length),
+      hot: true,
+      title:
+        waiting.length === 1
+          ? "A session is waiting for your answer"
+          : "Sessions are waiting for your answer",
+      detail: names(waiting.map((row) => `${row.thread.title} ${row.note}`)),
+      action: "Answer",
+      target: thread(waiting[0]),
+    });
+  }
+
+  const failed = sessions.rows.filter((row) => row.state === "error");
+  if (failed[0]) {
+    needs.push({
+      key: "failed",
+      mark: String(failed.length),
+      hot: true,
+      title: failed.length === 1 ? "A session stopped" : "Sessions stopped",
+      detail: names(failed.map((row) => `${row.thread.title}: ${row.note}`)),
+      action: "Open",
+      target: thread(failed[0]),
+    });
+  }
+
+  const due = bugDeadline(notifications, now);
+  if (due !== null) {
+    const minutes = Math.round((due - now) / 60_000);
+    needs.push({
+      key: "bug",
+      mark: minutes <= 0 ? "!" : minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`,
+      hot: true,
+      title: minutes <= 0 ? `Bug deadline passed at ${hm(due)}` : `Bug deadline at ${hm(due)}`,
+      detail: "No pick pull request open yet",
+      action: "Open",
+      target: { kind: "view", view: "inbox" },
+    });
+  }
+
+  const onCall = notifications.find(
+    (notification) =>
+      notification.source === "on-call" &&
+      sameDay(notification.time, now) &&
+      /on call today/i.test(notification.summary),
+  );
+  if (onCall) {
+    needs.push({
+      key: "on-call",
+      mark: "!",
+      hot: true,
+      title: "You are on call today",
+      detail: /no on-call summary is posted yet/i.test(flat(onCall))
+        ? "No summary posted yet"
+        : "The morning sweep is in the inbox",
+      action: "Open",
+      target: { kind: "view", view: "inbox" },
+    });
+  }
+
+  const approved = approvedPulls(notifications);
+  if (approved && approved.pulls.length > 0) {
+    const [first, ...rest] = approved.pulls;
+    needs.push({
+      key: "pulls",
+      mark: String(approved.pulls.length),
+      hot: false,
+      title:
+        approved.pulls.length === 1
+          ? "A pull request is approved and ready to merge"
+          : "Pull requests are approved and ready to merge",
+      detail: `${first}${rest.length > 0 ? ` and ${rest.length} more` : ""} · as of the ${hm(time(approved.time))} report`,
+      action: "Open",
+      target: { kind: "view", view: "inbox" },
+    });
+  }
+
+  const broken = schedules.filter((schedule) => schedule.failed && schedule.state !== "running");
+  if (broken[0]) {
+    needs.push({
+      key: "schedules",
+      mark: String(broken.length),
+      hot: true,
+      title: broken.length === 1 ? "A schedule failed on its last run" : "Schedules failed",
+      detail: names(broken.map((schedule) => schedule.title)),
+      action: "Open",
+      target: { kind: "view", view: "schedules" },
+    });
+  }
+
+  if (worktrees) {
+    const degraded = worktrees.slots.filter(
+      (slot) => !slot.exists || slot.containers_up < slot.containers_want,
+    );
+    if (degraded[0]) {
+      needs.push({
+        key: "worktrees",
+        mark: String(degraded.length),
+        hot: false,
+        title: degraded.length === 1 ? "A worktree is degraded" : "Worktrees are degraded",
+        detail: names(degraded.map((slot) => `slot ${slot.slot} ${slot.slug}`)),
+        action: "Open",
+        target: { kind: "view", view: "worktrees" },
+      });
+    }
+    if (worktrees.disk_free_gb !== null && worktrees.disk_free_gb < worktrees.min_free_gb) {
+      needs.push({
+        key: "disk",
+        mark: "!",
+        hot: true,
+        title: `Only ${worktrees.disk_free_gb} GB of disk is free`,
+        detail: `A new worktree needs ${worktrees.min_free_gb} GB`,
+        action: "Open",
+        target: { kind: "view", view: "worktrees" },
+      });
+    }
+  }
+  return needs;
+}
+
+export type HomeMood = "quiet" | "working" | "waiting" | "trouble" | "night";
+
+/** Which of Klaudia's faces fits: the worst thing going on decides. */
+export function homeMood(input: {
+  readonly needs: readonly HomeNeed[];
+  readonly sessions: HomeSessions;
+  readonly scheduleRunning: boolean;
+  readonly now: number;
+}): HomeMood {
+  const { needs, sessions } = input;
+  const has = (...keys: string[]) => needs.some((need) => keys.includes(need.key));
+  if (has("failed", "schedules", "bug", "disk")) return "trouble";
+  if (needs.length > 0) return "waiting";
+  if (sessions.running > 0) return "working";
+  const hour = new Date(input.now).getHours();
+  if (hour >= 23 || hour < 5) return "night";
+  return input.scheduleRunning ? "working" : "quiet";
+}
+
+const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+
+export function homeWords(needs: number, running: number, now: number) {
+  const hour = new Date(now).getHours();
+  const greeting = hour < 5 ? "Late" : hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
+  const count = NUMBERS[needs] ?? String(needs);
+  return {
+    greeting: `${greeting}, Faiq.`,
+    headline:
+      needs === 0 ? "All quiet." : `${count} ${needs === 1 ? "thing needs" : "things need"} you.`,
+    lead:
+      needs > 0
+        ? running > 0
+          ? "Everything else is moving on its own."
+          : "Nothing else is running."
+        : running > 0
+          ? `${running} ${running === 1 ? "session is" : "sessions are"} at work; none of them needs you.`
+          : "Nothing is running and nothing needs you.",
+  };
+}

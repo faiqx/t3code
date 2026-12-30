@@ -1,0 +1,257 @@
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+
+import "../index.css";
+
+import { render, stubGlobal } from "../../test/render";
+import type { KlaudiaView } from "./klaudiaChatStore";
+import { KlaudiaHome } from "./KlaudiaHome";
+import type { HomeThread } from "./klaudiaHome.logic";
+
+// 10:58 local time on a Wednesday morning.
+const NOW = new Date(2026, 11, 30, 10, 58).getTime();
+const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+
+const thread = (id: string, title: string, overrides: Partial<HomeThread>): HomeThread => ({
+  environmentId: "env-1",
+  id,
+  title,
+  branch: null,
+  worktreePath: null,
+  updatedAt: ago(1),
+  archivedAt: null,
+  deletedAt: null,
+  hasPendingApprovals: false,
+  hasPendingUserInput: false,
+  hasActionableProposedPlan: false,
+  latestRun: null,
+  runtime: null,
+  ...overrides,
+});
+const run = (status: string, startedMinutesAgo: number, completedMinutesAgo: number | null) => ({
+  status,
+  requestedAt: ago(startedMinutesAgo),
+  startedAt: ago(startedMinutesAgo),
+  completedAt: completedMinutesAgo === null ? null : ago(completedMinutesAgo),
+});
+const working = { status: "running" };
+
+const threads = [
+  thread("core", "Klaudia-Core", { latestRun: run("running", 1, null), runtime: working }),
+  thread("favorites", "CU-1amx919wwp2 Letter favorites", {
+    branch: "CU-1amx919wwp2-letter-favorites",
+    latestRun: run("running", 41, null),
+    runtime: working,
+    runningSubagentCount: 2,
+  }),
+  thread("setup", "Setup Redesign", {
+    hasPendingApprovals: true,
+    latestRun: run("running", 12, null),
+    runtime: working,
+  }),
+  thread("build", "#100133 build agent", {
+    latestRun: run("failed", 120, 104),
+    runtime: { status: "idle", lastErrorClass: "usage_limit" },
+  }),
+  thread("done", "Finished this morning", { latestRun: run("completed", 200, 180) }),
+  thread("old", "Archived and running", {
+    archivedAt: ago(5),
+    latestRun: run("running", 3, null),
+    runtime: working,
+  }),
+];
+
+const text = (value: string) => ({
+  bullet: false,
+  indent: false,
+  parts: [{ kind: "text", text: value }],
+});
+const pull = (label: string) => ({
+  bullet: false,
+  indent: true,
+  parts: [{ kind: "link", text: label, href: "https://github.com/noscai/x/pull/1" }],
+});
+const note = (id: string, minutes: number, source: string, summary: string, lines: unknown[]) => ({
+  id,
+  time: ago(minutes),
+  source,
+  sourceLabel: source,
+  summary,
+  lines,
+  unread: minutes < 60,
+});
+const BODIES: Record<string, unknown> = {
+  "/api/notifications": {
+    unread: 2,
+    error: null,
+    notifications: [
+      note("4", 7, "open-prs", "3 open: approved, ready to merge, checks failing", [
+        text("Open PRs, Wed 30 Dec, 10:51: you have 3 open."),
+        text("Approved, ready to merge:"),
+        pull("clinic-os#11857"),
+        pull("clinic-os-admin#12537"),
+        text("Checks failing:"),
+        pull("clinic-os#11843"),
+      ]),
+      note(
+        "3",
+        40,
+        "bug-clock",
+        "No pick PR open yet, 5h28 left (due 16:26); the cron's attempt ended",
+        [text("Bug clock, 10:18 WIB:")],
+      ),
+      note(
+        "2",
+        163,
+        "on-call",
+        "You are on call today (2026-12-30), and the morning pre-sweep is done.",
+        [
+          text(
+            "Hi Faiq, Klaudia here. You are on call today (2026-12-30), and the morning pre-sweep is done.",
+          ),
+        ],
+      ),
+      note("1", 500, "bug-clock", "Picked into staging: clinic-os#11777", [text("Bug clock")]),
+    ],
+  },
+  "/api/schedules": {
+    now: new Date(NOW).toISOString(),
+    schedules: [
+      {
+        unit: "klaudia-pr-review",
+        title: "Review sweep",
+        state: "running",
+        next: null,
+        started: ago(57),
+        finished: null,
+        failed: false,
+        result: null,
+        lastLine: null,
+      },
+      {
+        unit: "klaudia-open-prs",
+        title: "Open pull requests",
+        state: "waiting",
+        next: new Date(2026, 11, 30, 12, 0).toISOString(),
+        started: null,
+        finished: ago(7),
+        failed: false,
+        result: "success",
+        lastLine: null,
+      },
+    ],
+  },
+  "/api/worktrees": {
+    total: 20,
+    used: 2,
+    slots: [
+      {
+        slug: "letter-favorites",
+        slot: 7,
+        created: ago(600),
+        exists: true,
+        branch: "CU-1amx919wwp2-letter-favorites",
+        ticket: "1amx919wwp2",
+        containers_up: 3,
+        containers_want: 3,
+        be_port: 16074,
+        fe_port: 16075,
+        be_up: true,
+        fe_up: true,
+      },
+      {
+        slug: "p3320-rank",
+        slot: 6,
+        created: ago(900),
+        exists: true,
+        branch: "p3320",
+        ticket: null,
+        containers_up: 0,
+        containers_want: 3,
+        be_port: 16064,
+        fe_port: 16065,
+        be_up: false,
+        fe_up: false,
+      },
+    ],
+    memory: { total: 130 * 1024 ** 3, available: 67 * 1024 ** 3, swap_total: 0, swap_free: 0 },
+    disk_free_gb: 293,
+    min_free_gb: 35,
+  },
+};
+
+describe("KlaudiaHome", () => {
+  it("says what needs Faiq, lists the sessions in order and leads to each thing", async () => {
+    await page.viewport(1024, 900);
+    vi.setSystemTime(NOW);
+    using _fetch = stubGlobal("fetch", (input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname;
+      return Promise.resolve(
+        new Response(JSON.stringify(BODIES[path] ?? {}), {
+          status: path in BODIES ? 200 : 404,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    });
+    const threadsOpened: string[] = [];
+    const viewsOpened: KlaudiaView[] = [];
+    await using screen = await render(
+      <div className="flex h-dvh flex-col">
+        <KlaudiaHome
+          threads={threads}
+          onOpenThread={(found) => threadsOpened.push(found.id)}
+          onOpenView={(view) => viewsOpened.push(view)}
+        />
+      </div>,
+    );
+    using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
+
+    // A failed session, a bug deadline: the worst thing decides her face.
+    await expect
+      .element(screen.getByRole("img", { name: "Klaudia: something is wrong" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Morning, Faiq. Six things need you." }))
+      .toBeVisible();
+    await expect.element(screen.getByText("Everything else is moving on its own.")).toBeVisible();
+
+    const needs = screen.getByRole("list", { name: "Needs you" });
+    await expect.element(needs.getByText("A session is waiting for your answer")).toBeVisible();
+    await expect.element(needs.getByText("Setup Redesign needs an approval")).toBeVisible();
+    await expect.element(needs.getByText("#100133 build agent: usage limit")).toBeVisible();
+    await expect.element(needs.getByText("Bug deadline at 16:26")).toBeVisible();
+    await expect.element(needs.getByText("You are on call today")).toBeVisible();
+    await expect
+      .element(needs.getByText("clinic-os#11857 and 1 more · as of the 10:51 report"))
+      .toBeVisible();
+    await expect.element(needs.getByText("slot 6 p3320-rank")).toBeVisible();
+
+    // Waiting first, then at work with the longest first, then the failed one; the finished
+    // and the archived thread get no row.
+    const sessions = screen.getByRole("region", { name: "Sessions" });
+    const rows = sessions.getByRole("button").elements();
+    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Open Setup Redesign",
+      "Open CU-1amx919wwp2 Letter favorites",
+      "Open Klaudia-Core",
+      "Open #100133 build agent",
+    ]);
+    await expect.element(sessions.getByText("2 agents · slot 7")).toBeVisible();
+    await expect.element(sessions.getByText("41 min")).toBeVisible();
+
+    await expect.element(screen.getByText("Inbox: 2 new")).toBeVisible();
+    await expect.element(screen.getByText("67 GB")).toBeVisible();
+
+    await needs.getByText("A session is waiting for your answer").click();
+    await sessions.getByRole("button", { name: "Open Klaudia-Core" }).click();
+    await needs.getByText("Bug deadline at 16:26").click();
+    await screen.getByText("Review sweep").click();
+    await screen.getByRole("button", { name: "Open worktrees" }).click();
+    expect(threadsOpened).toEqual(["setup", "core"]);
+    expect(viewsOpened).toEqual(["inbox", "schedules", "worktrees"]);
+
+    if (import.meta.env.VITE_K3_SCREENSHOT) {
+      await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
+    }
+  });
+});

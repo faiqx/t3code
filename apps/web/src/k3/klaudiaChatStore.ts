@@ -6,12 +6,12 @@ import { klaudiaInboxStore } from "./klaudiaInboxStore";
 
 const STORAGE_KEY = "k3.klaudiaThread";
 
-export type KlaudiaView = "chat" | "inbox" | "schedules" | "worktrees";
+export type KlaudiaView = "home" | "chat" | "inbox" | "schedules" | "worktrees";
 
 export interface KlaudiaChatSnapshot {
   readonly thread: ScopedThreadRef | null;
   readonly open: boolean;
-  /** What the overlay shows: her chat, what her automation reported, its schedules, or the worktree slots. */
+  /** What the overlay shows: the dashboard, her chat, what her automation reported, its schedules, or the worktree slots. */
   readonly view: KlaudiaView;
   /** True from the first opening on: the chat then stays drawn, hidden, so it reopens at once. */
   readonly warm: boolean;

@@ -41,3 +41,411 @@
   background-color: transparent;
   backdrop-filter: none;
 }
+
+/* K3: the kontrol dashboard. Surfaces and text follow the theme; the teal, the lavender blue
+   and the state colours are Klaudia's own. */
+[data-k3-home] {
+  --k3-teal: #0891a6;
+  --k3-indigo: #5b6bf0;
+  --k3-amber: #d97706;
+  --k3-pink: #db2777;
+  --k3-green: #10b981;
+  --k3-line: color-mix(in srgb, var(--k3-teal) 22%, var(--border));
+  padding: 4px 16px 16px;
+  font-size: 13px;
+  background:
+    radial-gradient(
+      620px 320px at 12% 0%,
+      color-mix(in srgb, var(--k3-teal) 14%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      520px 320px at 100% 100%,
+      color-mix(in srgb, var(--k3-indigo) 14%, transparent),
+      transparent 60%
+    );
+}
+
+.dark [data-k3-home] {
+  --k3-teal: #2dd4e6;
+  --k3-indigo: #7d8cf8;
+  --k3-amber: #fbbf24;
+  --k3-pink: #f472b6;
+  --k3-green: #34d399;
+}
+
+[data-k3-home] button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+[data-k3-hero] {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+[data-k3-face] {
+  position: relative;
+  min-height: 250px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--muted);
+  box-shadow:
+    0 0 0 1px var(--k3-line),
+    0 14px 36px color-mix(in srgb, var(--k3-teal) 22%, transparent);
+}
+
+/* The five faces lie on top of each other; the one that fits fades in over the last. */
+[data-k3-face] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  opacity: 0;
+  transition: opacity 600ms ease-in-out;
+}
+
+[data-k3-face] img[data-on] {
+  opacity: 1;
+}
+
+[data-k3-nametag] {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  max-width: calc(100% - 20px);
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--background) 92%, transparent);
+}
+
+[data-k3-nametag] b {
+  font-weight: 800;
+}
+
+[data-k3-nametag] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+
+[data-k3-nametag] i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--k3-green);
+}
+
+[data-k3-nametag] i[data-mood="working"] {
+  background: var(--k3-teal);
+}
+
+[data-k3-nametag] i[data-mood="waiting"] {
+  background: var(--k3-amber);
+}
+
+[data-k3-nametag] i[data-mood="trouble"] {
+  background: var(--k3-pink);
+}
+
+[data-k3-nametag] i[data-mood="night"] {
+  background: var(--k3-indigo);
+}
+
+[data-k3-caption] {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k3-teal);
+}
+
+[data-k3-home] h2 {
+  margin: 6px 0 4px;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+[data-k3-home] h2 em {
+  font-style: normal;
+}
+
+[data-k3-lead] {
+  margin-bottom: 10px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-need] {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--k3-line);
+  border-radius: 11px;
+  padding: 7px 10px;
+  background: var(--card);
+}
+
+[data-k3-need]:hover,
+[data-k3-row]:hover {
+  background: var(--accent);
+}
+
+[data-k3-need] strong {
+  font-size: 12.5px;
+}
+
+[data-k3-need] small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-mark] {
+  display: grid;
+  min-width: 30px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #0891a6, #5b6bf0);
+}
+
+[data-k3-mark="hot"] {
+  background: linear-gradient(135deg, #f59e0b, #db2777);
+}
+
+[data-k3-go] {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--k3-teal);
+}
+
+[data-k3-cols] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+[data-k3-card] {
+  min-width: 0;
+  border: 1px solid var(--k3-line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: var(--card);
+}
+
+[data-k3-card] h3 {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--muted-foreground);
+}
+
+[data-k3-card] h3 span {
+  letter-spacing: 0;
+  color: var(--k3-teal);
+}
+
+[data-k3-counts] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 2px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+[data-k3-counts] div {
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+  padding: 9px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+
+[data-k3-counts] div:first-child {
+  border-left: 0;
+}
+
+[data-k3-counts] dd {
+  margin-bottom: 5px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+[data-k3-counts] [data-tone="wait"] dd {
+  color: var(--k3-amber);
+}
+
+[data-k3-counts] [data-tone="error"] dd {
+  color: var(--k3-pink);
+}
+
+/* Every row of a card sits on the same columns, so names, notes and times line up. */
+[data-k3-row] {
+  display: grid;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  column-gap: 10px;
+  border-top: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: left;
+}
+
+[data-k3-row="session"] {
+  grid-template-columns: 16px minmax(0, 1fr) minmax(0, 150px) 76px;
+}
+
+[data-k3-row="plain"] {
+  grid-template-columns: 16px minmax(0, 1fr) 76px;
+}
+
+[data-k3-card] li:first-child [data-k3-row] {
+  border-top: 0;
+}
+
+[data-k3-name] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-k3-when] {
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+[data-k3-dot] {
+  width: 8px;
+  height: 8px;
+  justify-self: center;
+  border-radius: 50%;
+  background: var(--k3-teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k3-teal) 18%, transparent);
+}
+
+[data-k3-dot="waiting"] {
+  background: var(--k3-amber);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k3-amber) 20%, transparent);
+}
+
+[data-k3-dot="error"] {
+  background: var(--k3-pink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k3-pink) 16%, transparent);
+}
+
+[data-k3-dot="idle"] {
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+  box-shadow: none;
+}
+
+[data-k3-pill] {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  color: color-mix(in srgb, var(--k3-indigo) 80%, var(--foreground));
+  background: color-mix(in srgb, var(--k3-indigo) 14%, transparent);
+}
+
+[data-k3-pill="waiting"] {
+  color: color-mix(in srgb, var(--k3-amber) 75%, var(--foreground));
+  background: color-mix(in srgb, var(--k3-amber) 16%, transparent);
+}
+
+[data-k3-pill="error"] {
+  color: color-mix(in srgb, var(--k3-pink) 80%, var(--foreground));
+  background: color-mix(in srgb, var(--k3-pink) 12%, transparent);
+}
+
+[data-k3-empty] {
+  padding: 8px 0 2px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-slots] {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  margin: 4px 0 6px;
+}
+
+[data-k3-slots] i {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--muted);
+}
+
+[data-k3-slots] [data-slot-state="parked"] {
+  background: var(--k3-indigo);
+}
+
+[data-k3-slots] [data-slot-state="running"] {
+  background: var(--k3-green);
+}
+
+[data-k3-slots] [data-slot-state="degraded"] {
+  background: var(--k3-amber);
+}
+
+[data-k3-facts] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-facts] dd {
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+@media (max-width: 700px) {
+  [data-k3-hero],
+  [data-k3-cols] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

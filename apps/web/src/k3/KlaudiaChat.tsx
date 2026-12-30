@@ -3,6 +3,7 @@
 // (or her inbox, or her schedules) in from the right over whatever is open, with the rest of the app dimmed behind it. It is the
 // same thread as in the sidebar, not a copy: history, a running turn and the draft are shared.
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { useNavigate } from "@tanstack/react-router";
 import {
   BellIcon,
@@ -33,6 +34,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
 import { klaudiaChatStore } from "./klaudiaChatStore";
+import { KlaudiaHome } from "./KlaudiaHome";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
@@ -130,6 +132,35 @@ function WorktreesView() {
   );
 }
 
+// The dashboard with the app's threads. Subagents, side chats and workflow steps live inside
+// their parent, as in the sidebar, so only listed threads count as sessions.
+function HomeView() {
+  const threads = useQuietThreadShells(true).filter((thread) =>
+    isListedThreadLineage(thread.lineage),
+  );
+  const navigate = useNavigate();
+  return (
+    <KlaudiaHome
+      threads={threads}
+      onOpenView={(view) => klaudiaChatStore.show(view)}
+      onOpenThread={(thread) => {
+        const found = threads.find(
+          (shell) => shell.environmentId === thread.environmentId && shell.id === thread.id,
+        );
+        if (!found) return;
+        klaudiaChatStore.close();
+        void navigate({
+          to: "/$environmentId/$threadId",
+          params: buildThreadRouteParams({
+            environmentId: found.environmentId,
+            threadId: found.id,
+          }),
+        });
+      }}
+    />
+  );
+}
+
 // Its own component, so the slots are only asked for while the worktrees view shows.
 function WorktreesSummary() {
   return useKlaudiaWorktreesSummary();
@@ -189,18 +220,26 @@ export function KlaudiaChatHost() {
               app, above any sheet, so this row starts at the left and leaves that corner empty. */}
           <SheetHeader className="-mb-4">
             <div className="flex items-center gap-1">
-              <img
-                alt=""
-                src={avatarUrl}
-                data-k3-avatar
-                className="size-6 shrink-0 rounded-full object-cover"
-              />
-              <SheetTitle>
-                {/* The same lettering as the mark in the sidebar's corner. */}
-                <span data-k3-wordmark className="font-extrabold tracking-tight">
-                  {"kontrol"}
-                </span>
-              </SheetTitle>
+              {/* Her portrait and the name are the way home: they open the dashboard. */}
+              <button
+                type="button"
+                aria-label="kontrol dashboard"
+                className="flex cursor-pointer items-center gap-1"
+                onClick={() => klaudiaChatStore.show("home")}
+              >
+                <img
+                  alt=""
+                  src={avatarUrl}
+                  data-k3-avatar
+                  className="size-6 shrink-0 rounded-full object-cover"
+                />
+                <SheetTitle>
+                  {/* The same lettering as the mark in the sidebar's corner. */}
+                  <span data-k3-wordmark className="font-extrabold tracking-tight">
+                    {"kontrol"}
+                  </span>
+                </SheetTitle>
+              </button>
               <div className="w-3" />
               <Button
                 size="icon-sm"
@@ -278,6 +317,7 @@ export function KlaudiaChatHost() {
               <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
             </div>
           ) : null}
+          {shown && view === "home" ? <HomeView /> : null}
           {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
           {shown && view === "worktrees" ? <WorktreesView /> : null}
