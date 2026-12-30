@@ -11,6 +11,7 @@ import {
   MailIcon,
   MailOpenIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
@@ -329,8 +330,12 @@ export function KlaudiaInbox() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="flex pr-1 pl-2">
+      {/* One bar of fixed height: the filters, or, once rows are selected, what to do with them. */}
+      <div
+        className="flex h-9 items-center gap-1 rounded-md pr-1"
+        data-k3-selecting={selected.length > 0 ? "" : undefined}
+      >
+        <span className="flex pr-2 pl-2">
           <Checkbox
             aria-label="Select all shown"
             checked={shownIds.length > 0 && shownPicked === shownIds.length}
@@ -340,62 +345,74 @@ export function KlaudiaInbox() {
         </span>
         {selected.length > 0 ? (
           <>
-            <span className="px-1 text-xs text-muted-foreground" role="status">
+            <span className="text-sm font-medium" role="status">
               {`${selected.length} selected`}
             </span>
-            <Button size="xs" variant="ghost" onClick={() => bulk("read")}>
+            <div className="flex-1" />
+            <Button size="xs" variant="outline" onClick={() => bulk("read")}>
               <MailOpenIcon />
               Mark read
             </Button>
-            <Button size="xs" variant="ghost" onClick={() => bulk("unread")}>
+            <Button size="xs" variant="outline" onClick={() => bulk("unread")}>
               <MailIcon />
               Mark unread
             </Button>
-            <Button size="xs" variant="ghost" onClick={() => setDeleteMany(true)}>
+            <Button size="xs" variant="destructive-outline" onClick={() => setDeleteMany(true)}>
               <Trash2Icon />
               Delete
             </Button>
-            <Button size="xs" variant="ghost" onClick={() => setPicked(new Set())}>
-              Clear
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Clear selection"
+              onClick={() => setPicked(new Set())}
+            >
+              <XIcon />
             </Button>
-            <div className="w-2" />
           </>
-        ) : null}
-        <Button
-          size="xs"
-          variant={source === null ? "secondary" : "ghost"}
-          aria-pressed={source === null}
-          onClick={() => setSource(null)}
-        >
-          Everything
-        </Button>
-        {sources.map(([key, label]) => (
-          <Button
-            key={key}
-            size="xs"
-            variant={source === key ? "secondary" : "ghost"}
-            aria-pressed={source === key}
-            onClick={() => setSource(key)}
-          >
-            {label}
-          </Button>
-        ))}
-        <div className="flex-1" />
-        <Button
-          size="xs"
-          variant="ghost"
-          aria-pressed={state.sound}
-          onClick={() => klaudiaInboxStore.setSound(!state.sound)}
-        >
-          {state.sound ? <BellRingIcon /> : <BellOffIcon />}
-          {state.sound ? "Sound on" : "Sound off"}
-        </Button>
-        {state.unread > 0 ? (
-          <Button size="xs" variant="ghost" onClick={() => void klaudiaInboxStore.markAllRead()}>
-            <CheckCheckIcon />
-            Mark all read
-          </Button>
-        ) : null}
+        ) : (
+          <>
+            <Button
+              size="xs"
+              variant={source === null ? "secondary" : "ghost"}
+              aria-pressed={source === null}
+              onClick={() => setSource(null)}
+            >
+              Everything
+            </Button>
+            {sources.map(([key, label]) => (
+              <Button
+                key={key}
+                size="xs"
+                variant={source === key ? "secondary" : "ghost"}
+                aria-pressed={source === key}
+                onClick={() => setSource(key)}
+              >
+                {label}
+              </Button>
+            ))}
+            <div className="flex-1" />
+            <Button
+              size="xs"
+              variant="ghost"
+              aria-pressed={state.sound}
+              onClick={() => klaudiaInboxStore.setSound(!state.sound)}
+            >
+              {state.sound ? <BellRingIcon /> : <BellOffIcon />}
+              {state.sound ? "Sound on" : "Sound off"}
+            </Button>
+            {state.unread > 0 ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => void klaudiaInboxStore.markAllRead()}
+              >
+                <CheckCheckIcon />
+                Mark all read
+              </Button>
+            ) : null}
+          </>
+        )}
       </div>
       {state.message ? (
         <p className="text-xs text-muted-foreground" role="status">

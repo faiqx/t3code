@@ -159,6 +159,7 @@ describe("KlaudiaInbox", () => {
     expect(posts.at(-1)).toMatch(/\/api\/notifications\/read-all\/3\.1$/);
 
     // Selecting rows brings the actions for many: here both entries left, unread again, then gone.
+    await page.viewport(1024, 500);
     await screen.getByRole("checkbox", { name: "Select all shown" }).click();
     await expect.element(screen.getByText("2 selected")).toBeVisible();
     await screen.getByRole("button", { name: "Mark unread", exact: true }).click();
