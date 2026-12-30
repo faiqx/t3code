@@ -33,6 +33,9 @@ const caption = (now: number) => {
   return `${weekday.format(date)} ${two(date.getDate())}.${two(date.getMonth() + 1)}`;
 };
 
+// As many of the latest notes as the inbox card lists; the rest are in the inbox itself.
+const INBOX_ROWS = 20;
+
 export function Need({
   need,
   now,
@@ -128,8 +131,7 @@ export function KlaudiaHome<T extends HomeThread>({
   const runningSchedules = schedules.schedules.filter((schedule) => schedule.state === "running");
   const nextSchedules = schedules.schedules
     .filter((schedule) => schedule.state === "waiting" && schedule.next !== null)
-    .toSorted((a, b) => Date.parse(a.next ?? "") - Date.parse(b.next ?? ""))
-    .slice(0, Math.max(1, 3 - runningSchedules.length));
+    .toSorted((a, b) => Date.parse(a.next ?? "") - Date.parse(b.next ?? ""));
   const mood = homeMood({
     needs,
     sessions,
@@ -139,7 +141,6 @@ export function KlaudiaHome<T extends HomeThread>({
   const words = homeWords(needs.length, sessions.running, now);
   const go = (target: HomeNeed["target"]) =>
     target.kind === "thread" ? onOpenThread(target) : onOpenView(target.view);
-  const latest = inbox.notifications[0];
   const unreachable =
     inbox.status === "unreachable" ||
     schedules.status === "unreachable" ||
@@ -159,32 +160,48 @@ export function KlaudiaHome<T extends HomeThread>({
             <span>{MOODS[mood]}</span>
           </span>
         </div>
-        <div className="flex min-w-0 flex-col">
+        <div data-k3-hero-side>
           <p data-k3-caption>
             {`${caption(now)} · ${clockTime(new Date(now).toISOString(), now)} · ${sessions.running} ${sessions.running === 1 ? "session" : "sessions"} running`}
           </p>
           <h2>
             {words.greeting} <em data-k3-wordmark>{words.headline}</em>
           </h2>
-          <p data-k3-lead>{words.lead}</p>
-          {needs.length > 0 ? (
-            <ul className="flex flex-col gap-1.5" aria-label="Needs you">
-              {needs.map((need) => (
-                <Need
-                  key={need.key}
-                  need={need}
-                  now={now}
-                  onGo={() => go(need.target)}
-                  onAddress={onAddress}
-                />
-              ))}
-            </ul>
-          ) : null}
-          {unreachable ? (
-            <p data-k3-lead role="status">
-              The Klaudia service is not answering, so automation and worktrees may be out of date.
-            </p>
-          ) : null}
+          <p data-k3-lead role={unreachable ? "status" : undefined}>
+            {unreachable
+              ? "The Klaudia service is not answering, so automation and worktrees may be out of date."
+              : words.lead}
+          </p>
+          {/* The list keeps its place and scrolls, so the hero is the same height with one need or six. */}
+          <ul data-k3-needs aria-label="Needs you">
+            {needs.map((need) => (
+              <Need
+                key={need.key}
+                need={need}
+                now={now}
+                onGo={() => go(need.target)}
+                onAddress={onAddress}
+              />
+            ))}
+          </ul>
+          <dl data-k3-counts data-k3-strip aria-label="Sessions in numbers">
+            <div>
+              <dd>{sessions.running}</dd>
+              <dt>running</dt>
+            </div>
+            <div data-tone="wait">
+              <dd>{sessions.waiting}</dd>
+              <dt>waiting</dt>
+            </div>
+            <div data-tone="error">
+              <dd>{sessions.error}</dd>
+              <dt>error</dt>
+            </div>
+            <div>
+              <dd>{sessions.doneToday}</dd>
+              <dt>done today</dt>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -194,24 +211,6 @@ export function KlaudiaHome<T extends HomeThread>({
             {"SESSIONS"}
             <span>{`${sessions.rows.length} open`}</span>
           </h3>
-          <dl data-k3-counts>
-            <div>
-              <dd>{sessions.running}</dd>
-              <dt>Running</dt>
-            </div>
-            <div data-tone="wait">
-              <dd>{sessions.waiting}</dd>
-              <dt>Waiting</dt>
-            </div>
-            <div data-tone="error">
-              <dd>{sessions.error}</dd>
-              <dt>Error</dt>
-            </div>
-            <div>
-              <dd>{sessions.doneToday}</dd>
-              <dt>Done today</dt>
-            </div>
-          </dl>
           {sessions.rows.length === 0 ? (
             <p data-k3-empty>No session is running or waiting.</p>
           ) : (
@@ -243,45 +242,56 @@ export function KlaudiaHome<T extends HomeThread>({
           )}
         </section>
 
-        <div className="flex min-w-0 flex-col gap-3">
-          <section data-k3-card aria-label="Automation">
-            <h3>
-              {"AUTOMATION"}
-              <span>{`${schedules.schedules.length} schedules`}</span>
-            </h3>
-            <ul>
-              {runningSchedules.map((schedule) => (
-                <li key={schedule.unit}>
-                  <button type="button" data-k3-row="plain" onClick={() => onOpenView("schedules")}>
-                    <i data-k3-dot="running" />
-                    <span data-k3-name>{schedule.title}</span>
-                    <span data-k3-when>
-                      {schedule.started ? gap(schedule.started, now) : "running"}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {nextSchedules.map((schedule) => (
-                <li key={schedule.unit}>
-                  <button type="button" data-k3-row="plain" onClick={() => onOpenView("schedules")}>
-                    <i data-k3-dot={schedule.failed ? "error" : "idle"} />
-                    <span data-k3-name>{schedule.title}</span>
-                    <span data-k3-when>{clockTime(schedule.next ?? "", now)}</span>
-                  </button>
-                </li>
-              ))}
-              <li>
-                <button type="button" data-k3-row="plain" onClick={() => onOpenView("inbox")}>
-                  <i data-k3-dot={inbox.unread > 0 ? "waiting" : "idle"} />
-                  <span data-k3-name>
-                    {inbox.unread > 0 ? `Inbox: ${inbox.unread} new` : "Inbox: nothing new"}
+        <section data-k3-card aria-label="Automation">
+          <h3>
+            {"AUTOMATION"}
+            <span>{`${schedules.schedules.length} schedules`}</span>
+          </h3>
+          <ul>
+            {runningSchedules.map((schedule) => (
+              <li key={schedule.unit}>
+                <button type="button" data-k3-row="plain" onClick={() => onOpenView("schedules")}>
+                  <i data-k3-dot="running" />
+                  <span data-k3-name>{schedule.title}</span>
+                  <span data-k3-when>
+                    {schedule.started ? gap(schedule.started, now) : "running"}
                   </span>
-                  <span data-k3-when>{latest ? clockTime(latest.time, now) : ""}</span>
                 </button>
               </li>
+            ))}
+            {nextSchedules.map((schedule) => (
+              <li key={schedule.unit}>
+                <button type="button" data-k3-row="plain" onClick={() => onOpenView("schedules")}>
+                  <i data-k3-dot={schedule.failed ? "error" : "idle"} />
+                  <span data-k3-name>{schedule.title}</span>
+                  <span data-k3-when>{clockTime(schedule.next ?? "", now)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section data-k3-card aria-label="Inbox">
+          <h3>
+            {"INBOX"}
+            <span>{inbox.unread > 0 ? `${inbox.unread} new` : "nothing new"}</span>
+          </h3>
+          {inbox.notifications.length === 0 ? (
+            <p data-k3-empty>No notes yet.</p>
+          ) : (
+            <ul>
+              {inbox.notifications.slice(0, INBOX_ROWS).map((note) => (
+                <li key={note.id}>
+                  <button type="button" data-k3-row="plain" onClick={() => onOpenView("inbox")}>
+                    <i data-k3-dot={note.unread ? "waiting" : "idle"} />
+                    <span data-k3-name>{note.summary}</span>
+                    <span data-k3-when>{clockTime(note.time, now)}</span>
+                  </button>
+                </li>
+              ))}
             </ul>
-          </section>
-        </div>
+          )}
+        </section>
       </div>
       {data ? (
         <KlaudiaRack data={data} now={now} threads={threads} onOpenThread={onOpenThread} />

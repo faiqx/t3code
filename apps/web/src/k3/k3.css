@@ -97,16 +97,56 @@
   color: inherit;
 }
 
+/* Every part of the dashboard has one size and keeps it: a list longer than its card scrolls
+   inside it, so nothing moves when a need or a session comes or goes. */
 [data-k3-hero] {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
+  height: 236px;
+  grid-template-columns: 224px minmax(0, 1fr);
   gap: 20px;
   align-items: stretch;
 }
 
+[data-k3-hero-side] {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+}
+
+[data-k3-needs] {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+[data-k3-needs] > li {
+  flex: none;
+}
+
+[data-k3-counts][data-k3-strip] {
+  margin: 8px 0 0;
+  background: var(--card);
+  border-color: var(--k3-line);
+}
+
+[data-k3-counts][data-k3-strip] div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 12px;
+}
+
+[data-k3-counts][data-k3-strip] dd {
+  margin: 0;
+  font-size: 16px;
+}
+
 [data-k3-face] {
   position: relative;
-  min-height: 250px;
+  min-height: 0;
   overflow: hidden;
   border-radius: 14px;
   background: var(--muted);
@@ -257,10 +297,20 @@
 
 [data-k3-cols] {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  align-items: start;
   margin-top: 16px;
+}
+
+[data-k3-cols] > [data-k3-card] {
+  display: grid;
+  height: 232px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+[data-k3-cols] > [data-k3-card] > ul {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 [data-k3-card] {
@@ -355,11 +405,11 @@
 }
 
 [data-k3-row="session"] {
-  grid-template-columns: 16px minmax(0, 1fr) minmax(0, 150px) 76px;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
 }
 
 [data-k3-row="plain"] {
-  grid-template-columns: 16px minmax(0, 1fr) 76px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
 }
 
 [data-k3-card] li:first-child [data-k3-row] {

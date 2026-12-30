@@ -257,7 +257,9 @@ describe("KlaudiaHome", () => {
     await expect.element(sessions.getByText("41 min")).toBeVisible();
     await expect.element(sessions.getByText("3 agents", { exact: true })).toBeVisible();
 
-    await expect.element(screen.getByText("Inbox: 2 new")).toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Inbox" }).getByText("2 new"))
+      .toBeVisible();
     await expect
       .element(screen.getByRole("region", { name: "Slot 6" }).getByText("Degraded · 15 h"))
       .toBeVisible();
