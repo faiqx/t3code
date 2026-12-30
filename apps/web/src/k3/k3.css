@@ -93,7 +93,7 @@
   --k3-green: #34d399;
 }
 
-[data-k3-home] button:not([data-k3-btn]) {
+[data-k3-home] button:where(:not([data-k3-btn])) {
   cursor: pointer;
   font: inherit;
   color: inherit;
