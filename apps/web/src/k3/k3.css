@@ -388,8 +388,18 @@
   color: var(--k3-pink);
 }
 
-[data-k3-counts] [data-warn] dt {
+[data-k3-counts] dd em {
+  float: right;
+  margin-top: 5px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  background: color-mix(in srgb, var(--k3-pink) 10%, transparent);
   color: var(--k3-pink);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 [data-k3-counts] [data-tone="wait"] dd {

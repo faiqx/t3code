@@ -304,19 +304,21 @@ export function KlaudiaRack<T extends WorktreeThread>({
             <dt>Starting</dt>
           </div>
         )}
-        <div data-warn={swapFull ? "" : undefined}>
+        <div>
           <dd>
             {data.memory ? gb(data.memory.available) : "?"}
             <small>{" GB"}</small>
+            {swapFull ? <em>{`swap ${swapUsed}%`}</em> : null}
           </dd>
-          <dt>{swapFull ? `Memory free · swap ${swapUsed}% used` : "Memory free"}</dt>
+          <dt>Memory free</dt>
         </div>
-        <div data-tone={lowDisk ? "bad" : undefined} data-warn={lowDisk ? "" : undefined}>
+        <div data-tone={lowDisk ? "bad" : undefined}>
           <dd>
             {data.disk_free_gb ?? "?"}
             <small>{" GB"}</small>
+            {lowDisk ? <em>{`needs ${data.min_free_gb}`}</em> : null}
           </dd>
-          <dt>{lowDisk ? `Disk free · a new one needs ${data.min_free_gb}` : "Disk free"}</dt>
+          <dt>Disk free</dt>
         </div>
       </dl>
       <div data-k3-rack-body>
