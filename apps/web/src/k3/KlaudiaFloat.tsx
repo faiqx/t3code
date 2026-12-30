@@ -7,7 +7,6 @@ import {
   BellIcon,
   CalendarClockIcon,
   ChevronDownIcon,
-  FolderGit2Icon,
   MessageCircleIcon,
   PinIcon,
 } from "lucide-react";
@@ -218,14 +217,6 @@ export function KlaudiaFloat<T extends HomeThread>({
             onClick={() => show("schedules")}
           >
             <CalendarClockIcon />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="outline"
-            aria-label="Worktrees"
-            onClick={() => show("worktrees")}
-          >
-            <FolderGit2Icon />
           </Button>
         </div>
       </section>

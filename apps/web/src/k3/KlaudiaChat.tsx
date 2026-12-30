@@ -10,7 +10,6 @@ import {
   BellIcon,
   CalendarClockIcon,
   ExternalLinkIcon,
-  FolderGit2Icon,
   MessageCircleIcon,
   PinOffIcon,
 } from "lucide-react";
@@ -40,7 +39,6 @@ import { KlaudiaHome } from "./KlaudiaHome";
 import { KlaudiaInbox, useKlaudiaInboxSummary } from "./KlaudiaInbox";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { KlaudiaSchedules, useKlaudiaSchedulesSummary } from "./KlaudiaSchedules";
-import { KlaudiaWorktrees, useKlaudiaWorktreesSummary } from "./KlaudiaWorktrees";
 
 const sameThread = (a: ScopedThreadRef | null, b: ScopedThreadRef | null) =>
   a !== null && b !== null && a.environmentId === b.environmentId && a.threadId === b.threadId;
@@ -113,27 +111,6 @@ function KlaudiaChatPane({
   );
 }
 
-// The worktrees view with the app's threads, so a slot can lead to the thread working in it.
-function WorktreesView() {
-  const threads = useQuietThreadShells();
-  const navigate = useNavigate();
-  return (
-    <KlaudiaWorktrees
-      threads={threads}
-      onOpenThread={(thread) => {
-        klaudiaChatStore.close();
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams({
-            environmentId: thread.environmentId,
-            threadId: thread.id,
-          }),
-        });
-      }}
-    />
-  );
-}
-
 // The app's threads as the dashboard reads them. Subagents, side chats and workflow steps live
 // inside their parent, as in the sidebar, so only listed threads count as sessions.
 function useHomeThreads() {
@@ -187,11 +164,6 @@ function FloatHost() {
       onOpenThread={useOpenHomeThread(threads)}
     />
   );
-}
-
-// Its own component, so the slots are only asked for while the worktrees view shows.
-function WorktreesSummary() {
-  return useKlaudiaWorktreesSummary();
 }
 
 /** Klaudia's overlay: her chat, her inbox or her schedules, over whatever page is open. Drawn once. */
@@ -304,14 +276,6 @@ export function KlaudiaChatHost() {
               >
                 <CalendarClockIcon />
               </Button>
-              <Button
-                size="icon-sm"
-                variant={view === "worktrees" ? "default" : "ghost"}
-                aria-label="Worktrees"
-                onClick={() => klaudiaChatStore.show("worktrees")}
-              >
-                <FolderGit2Icon />
-              </Button>
             </div>
             {/* What belongs to the view on screen sits under the row of views, so that row
                 never moves when the view changes. The dashboard has nothing to put there. */}
@@ -334,7 +298,6 @@ export function KlaudiaChatHost() {
               ) : (
                 <span className="truncate px-1 text-xs text-muted-foreground">
                   {view === "inbox" ? inboxSummary : view === "schedules" ? schedulesSummary : null}
-                  {shown && view === "worktrees" ? <WorktreesSummary /> : null}
                 </span>
               )}
             </div>
@@ -349,7 +312,6 @@ export function KlaudiaChatHost() {
           {shown && view === "home" ? <HomeView /> : null}
           {shown && view === "inbox" ? <KlaudiaInbox /> : null}
           {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
-          {shown && view === "worktrees" ? <WorktreesView /> : null}
         </SheetPopup>
       </Sheet>
     </>

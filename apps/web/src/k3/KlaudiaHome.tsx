@@ -17,6 +17,7 @@ import { FACES, MOODS } from "./klaudiaFaces";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
+import { KlaudiaRack } from "./KlaudiaWorktrees";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 
 import "./k3.css";
@@ -28,7 +29,6 @@ const caption = (now: number) => {
   const date = new Date(now);
   return `${weekday.format(date)} ${two(date.getDate())}.${two(date.getMonth() + 1)}`;
 };
-const gb = (bytes: number) => Math.round(bytes / 1024 ** 3);
 
 export function Need({ need, onGo }: { need: HomeNeed; onGo: () => void }) {
   return (
@@ -92,15 +92,6 @@ export function KlaudiaHome<T extends HomeThread>({
     worktrees.status === "unreachable";
 
   const data = worktrees.data;
-  const taken = new Map(slots.map((slot) => [slot.slot, slot]));
-  const slotState = (number: number) => {
-    const slot = taken.get(number);
-    if (!slot) return "free";
-    if (!slot.exists || slot.containers_up < slot.containers_want) return "degraded";
-    return slot.be_up && slot.fe_up ? "running" : "parked";
-  };
-  const cells = Array.from({ length: data?.total ?? 20 }, (_, index) => slotState(index + 1));
-
   return (
     <div data-k3-home className="min-h-0 flex-1 overflow-y-auto">
       <section data-k3-hero>
@@ -230,44 +221,11 @@ export function KlaudiaHome<T extends HomeThread>({
               </li>
             </ul>
           </section>
-
-          <section data-k3-card aria-label="Worktrees">
-            <h3>
-              {"WORKTREES"}
-              <span>{data ? `${data.used} of ${data.total}` : ""}</span>
-            </h3>
-            <button
-              type="button"
-              data-k3-slots
-              aria-label="Open worktrees"
-              onClick={() => onOpenView("worktrees")}
-            >
-              {cells.map((state, index) => (
-                // oxlint-disable-next-line react/no-array-index-key -- a slot is its position; the list never reorders
-                <i key={index} data-slot-state={state} />
-              ))}
-            </button>
-            <dl data-k3-facts>
-              <div>
-                <dd>{cells.filter((state) => state === "running").length}</dd>
-                <dt>running</dt>
-              </div>
-              <div>
-                <dd>{cells.filter((state) => state === "degraded").length}</dd>
-                <dt>degraded</dt>
-              </div>
-              <div>
-                <dd>{data?.memory ? `${gb(data.memory.available)} GB` : "–"}</dd>
-                <dt>memory free</dt>
-              </div>
-              <div>
-                <dd>{data && data.disk_free_gb !== null ? `${data.disk_free_gb} GB` : "–"}</dd>
-                <dt>disk free</dt>
-              </div>
-            </dl>
-          </section>
         </div>
       </div>
+      {data ? (
+        <KlaudiaRack data={data} now={now} threads={threads} onOpenThread={onOpenThread} />
+      ) : null}
     </div>
   );
 }

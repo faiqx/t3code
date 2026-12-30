@@ -339,7 +339,7 @@ export function homeNeeds(input: {
         title: degraded.length === 1 ? "A worktree is degraded" : "Worktrees are degraded",
         detail: names(degraded.map((slot) => `slot ${slot.slot} ${slot.slug}`)),
         action: "Open",
-        target: { kind: "view", view: "worktrees" },
+        target: { kind: "view", view: "home" },
       });
     }
     if (worktrees.disk_free_gb !== null && worktrees.disk_free_gb < worktrees.min_free_gb) {
@@ -350,7 +350,7 @@ export function homeNeeds(input: {
         title: `Only ${worktrees.disk_free_gb} GB of disk is free`,
         detail: `A new worktree needs ${worktrees.min_free_gb} GB`,
         action: "Open",
-        target: { kind: "view", view: "worktrees" },
+        target: { kind: "view", view: "home" },
       });
     }
   }

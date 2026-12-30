@@ -249,15 +249,16 @@ describe("KlaudiaHome", () => {
     await expect.element(sessions.getByText("3 agents", { exact: true })).toBeVisible();
 
     await expect.element(screen.getByText("Inbox: 2 new")).toBeVisible();
-    await expect.element(screen.getByText("67 GB")).toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Slot 6" }).getByText("Degraded · 15 h"))
+      .toBeVisible();
 
     await needs.getByText("A session is waiting for your answer").click();
     await sessions.getByRole("button", { name: "Open Klaudia-Core" }).click();
     await needs.getByText("Bug deadline at 16:26").click();
     await screen.getByText("Review sweep").click();
-    await screen.getByRole("button", { name: "Open worktrees" }).click();
     expect(threadsOpened).toEqual(["setup", "core"]);
-    expect(viewsOpened).toEqual(["inbox", "schedules", "worktrees"]);
+    expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });

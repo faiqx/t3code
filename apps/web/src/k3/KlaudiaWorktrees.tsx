@@ -1,16 +1,14 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
-// K3: the worktree slots, shown in Klaudia's overlay: which of wt's slots are taken, what
-// each one is running, and how much memory and disk is left, with the T3 thread working in it. It only reads.
+// K3: the worktree slots, as a card on the kontrol dashboard: which of wt's slots are taken,
+// what each one is running, and how much memory and disk is left, with the T3 thread working
+// in it. It only reads.
 import { ExternalLinkIcon, GlobeIcon, MessagesSquareIcon } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
-import { Spinner } from "~/components/ui/spinner";
 
-import type { KlaudiaWorktree } from "./klaudiaPanel";
+import type { KlaudiaWorktree, KlaudiaWorktrees } from "./klaudiaPanel";
 import { gap } from "./klaudiaTime";
-import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 
 import "./k3.css";
 
@@ -99,26 +97,6 @@ export function threadForSlot<T extends WorktreeThread>(
 
 const gb = (bytes: number) => Math.round(bytes / 1024 ** 3);
 
-/** A line for the overlay's header: slots taken, and what is left of the machine. */
-export function useKlaudiaWorktreesSummary(): string | null {
-  const { data } = useSyncExternalStore(
-    klaudiaWorktreesStore.subscribe,
-    klaudiaWorktreesStore.getSnapshot,
-  );
-  if (data === null) return null;
-  const parts = [`${data.used} of ${data.total} slots taken`];
-  if (data.memory) {
-    parts.push(`memory ${gb(data.memory.available)} of ${gb(data.memory.total)} GB free`);
-    if (data.memory.swap_total) {
-      parts.push(
-        `swap ${Math.round(100 * (1 - data.memory.swap_free / data.memory.swap_total))}% used`,
-      );
-    }
-  }
-  if (data.disk_free_gb !== null) parts.push(`disk ${data.disk_free_gb} GB free`);
-  return parts.join(" · ");
-}
-
 function Bars({ up, of }: { up: number; of: number }) {
   return (
     <span data-k3-bars>
@@ -155,35 +133,23 @@ function Detail<T extends WorktreeThread>({
         </div>
       </header>
       {slot.exists ? null : <p role="status">The worktree folder is missing.</p>}
-      <div>
-        <h5>{"WHAT IS UP"}</h5>
-        <dl data-k3-slot-up>
-          <dt>Stack</dt>
-          <dd>
-            <Bars up={slot.containers_up} of={slot.containers_want} />
-            <b>{`${slot.containers_up} of ${slot.containers_want}`}</b>
-          </dd>
-          <dt>Backend</dt>
-          <dd>
-            <Bars up={slot.be_up ? 1 : 0} of={1} />
-            <b>{`${slot.be_up ? "on" : "off"} · ${slot.be_port}`}</b>
-          </dd>
-          <dt>Admin</dt>
-          <dd>
-            <Bars up={slot.fe_up ? 1 : 0} of={1} />
-            <b>{`${slot.fe_up ? "on" : "off"} · ${slot.fe_port}`}</b>
-          </dd>
-        </dl>
-      </div>
       <dl data-k3-slot-facts>
+        <dt>Stack</dt>
+        <dd>{`${slot.containers_up} of ${slot.containers_want}`}</dd>
+        <dt>Servers</dt>
+        <dd>
+          {slot.be_up && slot.fe_up
+            ? "both on"
+            : slot.be_up
+              ? "backend on"
+              : slot.fe_up
+                ? "admin on"
+                : "both off"}
+        </dd>
         <dt>Kind</dt>
         <dd>{slotKind(slot)}</dd>
         <dt>Ticket</dt>
-        <dd data-mono={slot.ticket ? "" : undefined} data-none={slot.ticket ? undefined : ""}>
-          {slot.ticket ?? "none"}
-        </dd>
-        <dt>Branch</dt>
-        <dd data-mono="">{slot.branch ?? "none"}</dd>
+        <dd data-none={slot.ticket ? undefined : ""}>{slot.ticket ?? "none"}</dd>
         <dt>Thread</dt>
         <dd data-none={thread ? undefined : ""}>{thread ? thread.title : "none linked"}</dd>
       </dl>
@@ -235,35 +201,19 @@ function Detail<T extends WorktreeThread>({
 // starting or stale, else the newest.
 const LOOK_FIRST: readonly SlotState[] = ["degraded", "starting", "stale"];
 
-export function KlaudiaWorktrees<T extends WorktreeThread>({
+export function KlaudiaRack<T extends WorktreeThread>({
+  data,
+  now,
   threads,
   onOpenThread,
 }: {
+  readonly data: KlaudiaWorktrees;
+  readonly now: number;
   /** The T3 threads a slot may belong to, and what opening one does. */
   readonly threads: readonly T[];
   readonly onOpenThread: (thread: T) => void;
 }) {
-  const state = useSyncExternalStore(
-    klaudiaWorktreesStore.subscribe,
-    klaudiaWorktreesStore.getSnapshot,
-  );
   const [picked, setPicked] = useState<number | null>(null);
-  const { data, now } = state;
-
-  if (data === null) {
-    return state.status === "loading" ? (
-      <div className="flex flex-1 items-center justify-center">
-        <Spinner />
-      </div>
-    ) : (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>The Klaudia service is not answering</EmptyTitle>
-          <EmptyDescription>{state.message}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
 
   const taken = new Map<number, Taken<T>>(
     data.slots.map((slot) => {
@@ -282,9 +232,19 @@ export function KlaudiaWorktrees<T extends WorktreeThread>({
     ? Math.round(100 * (1 - data.memory.swap_free / data.memory.swap_total))
     : 0;
   const trouble = count("degraded") + count("stale");
+  const warnings = [
+    swapUsed >= 95 ? `swap ${swapUsed}% used` : null,
+    lowDisk ? `a new worktree needs ${data.min_free_gb} GB of disk` : null,
+  ].filter((warning) => warning !== null);
 
   return (
-    <div data-k3-rack className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
+    <section data-k3-card data-k3-rack aria-label="Worktrees">
+      <h3>
+        {"WORKTREES"}
+        <span data-tone={warnings.length > 0 ? "bad" : undefined}>
+          {[`${data.used} of ${data.total} slots`, ...warnings].join(" · ")}
+        </span>
+      </h3>
       <dl data-k3-counts data-columns="5">
         <div>
           <dd>
@@ -323,18 +283,6 @@ export function KlaudiaWorktrees<T extends WorktreeThread>({
           <dt>Disk free</dt>
         </div>
       </dl>
-      {lowDisk ? (
-        <p data-k3-rack-warn role="status">
-          <b>{`Only ${data.disk_free_gb} GB of disk is free.`}</b>
-          {` A new worktree needs ${data.min_free_gb} GB.`}
-        </p>
-      ) : null}
-      {swapUsed >= 95 && data.memory ? (
-        <p data-k3-rack-warn role="status">
-          <b>{`Swap is ${swapUsed}% used.`}</b>
-          {` Memory has ${gb(data.memory.available)} of ${gb(data.memory.total)} GB free.`}
-        </p>
-      ) : null}
       <div data-k3-rack-body>
         <div data-k3-rack-grid>
           {Array.from({ length: data.total }, (_, number) => {
@@ -392,6 +340,6 @@ export function KlaudiaWorktrees<T extends WorktreeThread>({
         ))}
         <span>Meter: the stack's containers, then backend and admin</span>
       </p>
-    </div>
+    </section>
   );
 }
