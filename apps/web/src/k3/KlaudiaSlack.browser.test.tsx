@@ -125,7 +125,7 @@ describe("KlaudiaSlack", () => {
     await page.getByRole("button", { name: "Click again" }).click();
     expect(started[0]?.title).toBe("Slack: Sabine in #customer-success");
     expect(started[0]?.prompt).toContain("dictation stops after 20 minutes");
-    expect(started[0]?.prompt).toContain("Send nothing to Slack yourself");
+    expect(started[0]?.prompt).toContain("Do not answer the message yourself");
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
