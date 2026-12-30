@@ -63,7 +63,13 @@
       520px 320px at 100% 100%,
       color-mix(in srgb, var(--k3-indigo) 14%, transparent),
       transparent 60%
-    );
+    ),
+    /* The grid of her banner in fine teal lines, running out three quarters down. */
+    linear-gradient(180deg, transparent, var(--background) 75%),
+    linear-gradient(color-mix(in srgb, var(--k3-teal) 18%, transparent) 1px, transparent 1px) 0 0 /
+      32px 32px,
+    linear-gradient(90deg, color-mix(in srgb, var(--k3-teal) 18%, transparent) 1px, transparent 1px)
+      0 0 / 32px 32px;
 }
 
 .dark [data-k3-home] {
