@@ -204,6 +204,11 @@ export interface KlaudiaPull {
   readonly streak?: number;
   /** Who was asked to review it and has not yet, by GitHub login. */
   readonly requested?: readonly string[];
+  /**
+   * While it waits for a re-check: whom to go back to, and whether for another look or for
+   * their approval again after a later push. Missing in a list written before the check knew.
+   */
+  readonly back?: readonly { readonly login: string; readonly how: "look" | "again" }[];
   /** When its requested reviewers were last nudged by Slack DM, and how often so far. */
   readonly nudged?: {
     readonly time: string;

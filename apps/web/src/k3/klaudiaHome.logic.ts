@@ -439,6 +439,9 @@ export function homeNeeds(input: {
     // The reviewers are asked back by the fixed nudge, and again once that is three hours old.
     const unchecked = of("recheck").filter(
       (pull) =>
+        // Only where the check has said whom to ask, or the nudge would send nothing.
+        pull.back !== undefined &&
+        pull.back.length + (pull.requested?.length ?? 0) > 0 &&
         now - time(pull.since) >= RECHECK_AFTER &&
         (!pull.nudged || now - time(pull.nudged.time) >= REVIEW_AFTER),
     );

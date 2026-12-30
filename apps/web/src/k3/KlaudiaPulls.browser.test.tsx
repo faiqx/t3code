@@ -49,6 +49,7 @@ const BODIES: Record<string, unknown> = {
       }),
       pull("recheck", "clinic-os-admin#12707", "follow only this editor's own save", {
         reviewers: ["ramaardanaa"],
+        back: [{ login: "ramaardanaa", how: "again" }],
       }),
       pull("recheck", "clinic-os-admin#12701", "keep the cursor where it was", {
         reviewers: ["ericjchang"],

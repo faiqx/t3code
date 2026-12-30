@@ -247,6 +247,7 @@ const BODIES: Record<string, unknown> = {
         title: "t",
         since: new Date(NOW - 3 * 3_600_000).toISOString(),
         reviewers: ["ramaardanaa"],
+        back: [{ login: "ramaardanaa", how: "look" }],
       },
       {
         group: "recheck",
@@ -255,6 +256,7 @@ const BODIES: Record<string, unknown> = {
         title: "t",
         since: new Date(NOW - 20 * 60_000).toISOString(),
         reviewers: ["ericjchang"],
+        back: [{ login: "ericjchang", how: "look" }],
       },
     ],
   },

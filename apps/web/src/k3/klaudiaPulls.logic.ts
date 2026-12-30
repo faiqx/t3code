@@ -168,7 +168,12 @@ export function pullLines(
         const nudged = pull.nudged ?? null;
         // Asked back by the fixed nudge once it has waited two hours, and again three hours
         // after the last one.
+        // There is a button only when the check has said whom to ask: a list from before it
+        // knew, or a pull request with nobody to ask, would send nothing.
+        const someone =
+          pull.back !== undefined && pull.back.length + (pull.requested?.length ?? 0) > 0;
         const due =
+          someone &&
           now - Date.parse(pull.since) >= RECHECK_AFTER &&
           (nudged === null || now - Date.parse(nudged.time) >= REVIEW_AFTER);
         return {
