@@ -4,6 +4,7 @@ import { page } from "vite-plus/test/browser";
 import "../index.css";
 
 import { render, stubGlobal } from "../../test/render";
+import { klaudiaAddressStore } from "./klaudiaAddressStore";
 import type { KlaudiaView } from "./klaudiaChatStore";
 import { KlaudiaHome } from "./KlaudiaHome";
 import type { HomeThread } from "./klaudiaHome.logic";
@@ -191,6 +192,7 @@ describe("KlaudiaHome", () => {
   it("says what needs Faiq, lists the sessions in order and leads to each thing", async () => {
     await page.viewport(1024, 900);
     vi.setSystemTime(NOW);
+    klaudiaAddressStore.clear();
     using _fetch = stubGlobal("fetch", (input: RequestInfo | URL) => {
       const path = new URL(String(input)).pathname;
       return Promise.resolve(
@@ -263,11 +265,22 @@ describe("KlaudiaHome", () => {
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
-    await screen.getByRole("button", { name: "Address it: A worktree is degraded" }).click();
-    expect(addressed).toHaveLength(1);
-    expect(addressed[0]).toContain("slot 6 p3320-rank (stack 0 of 3 up)");
-    expect(addressed[0]).toContain("tear nothing down without my go");
     await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(4);
+    const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
+    await degraded.click();
+    expect(addressed).toHaveLength(1);
+    expect(addressed[0]).toContain(
+      "- slot 6 p3320-rank (stack 0 of 3 up): no thread is linked to it",
+    );
+    expect(addressed[0]).toContain("Tear nothing down without my go");
+    // Then the button rests for ten minutes, so a second click starts nothing.
+    await expect.element(degraded).toBeDisabled();
+    await expect.element(degraded).toHaveTextContent("10 min");
+
+    await screen
+      .getByRole("button", { name: "Address it: Pull requests are approved and ready to merge" })
+      .click();
+    expect(addressed[1]).toContain("Could you approve <repo>#<N> again, please?");
 
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });

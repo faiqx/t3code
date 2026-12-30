@@ -173,6 +173,22 @@ export interface HomeNeed {
 }
 
 const INBOX = "the K3 inbox (GET http://127.0.0.1:3791/api/notifications)";
+const KLAUDIA_CORE = "74780ed5-fc85-44cc-b561-dd662b8f5a04";
+// The words a reviewer is nudged with, fixed here so every nudge reads the same.
+const NUDGE = [
+  "Never reviewed:",
+  "Hi <name>, Klaudia here. Could you review <repo>#<N>, please? It is only waiting for your approval.",
+  "https://github.com/noscai/<repo>/pull/<N>",
+  "",
+  "Approval reset by a later push:",
+  "Hi <name>, Klaudia here. Could you approve <repo>#<N> again, please? A later push reset your approval.",
+  "https://github.com/noscai/<repo>/pull/<N>",
+  "",
+  "Several for the same person:",
+  "Hi <name>, Klaudia here. Could you review these, please? They are only waiting for your approval.",
+  "https://github.com/noscai/<repo>/pull/<N>",
+  "https://github.com/noscai/<repo>/pull/<N>",
+].join("\n");
 
 const names = (titles: readonly string[]) =>
   titles.length <= 2
@@ -230,6 +246,8 @@ export function homeNeeds(input: {
   readonly notifications: readonly KlaudiaNotification[];
   readonly schedules: readonly KlaudiaSchedule[];
   readonly worktrees: KlaudiaWorktrees | null;
+  /** The thread working in a slot, by slot number, so a request about the slot can name it. */
+  readonly slotThreads?: ReadonlyMap<number, { readonly title: string; readonly id: string }>;
   readonly now: number;
 }): HomeNeed[] {
   const { sessions, notifications, schedules, worktrees, now } = input;
@@ -302,7 +320,7 @@ export function homeNeeds(input: {
         : "The morning sweep is in the inbox",
       action: "Open",
       target: { kind: "view", view: "inbox" },
-      address: `I am on call today. Read today's on-call notes in ${INBOX}, then run /klaudia-on-call and show me the draft of the summary.`,
+      address: `I am on call today. Read today's on-call notes in ${INBOX}, then run /klaudia-on-call. If the summary needs nothing from me (no decision, no open question, nothing I have to confirm), post it without showing me a draft and read it back. If it does need something from me, show me the draft and say what you need.`,
     });
   }
 
@@ -320,7 +338,7 @@ export function homeNeeds(input: {
       detail: `${first}${rest.length > 0 ? ` and ${rest.length} more` : ""} · as of the ${hm(time(approved.time))} report`,
       action: "Open",
       target: { kind: "view", view: "inbox" },
-      address: `The open pull requests report of ${hm(time(approved.time))} lists these as approved and ready to merge: ${approved.pulls.join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for). Merge the ones that section allows, and tell me what blocks each of the others.`,
+      address: `The open pull requests report of ${hm(time(approved.time))} lists these as approved and ready to merge: ${approved.pulls.join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. For one that is blocked only by a missing or reset approval, send a Slack DM to each person in its reviewer list, one DM per person covering all of their pull requests, top-level in the DM, as plain text, using exactly these templates.\n\n${NUDGE}\n\nRead each message back. Tell me what you merged, whom you nudged, and what else blocks the rest.`,
     });
   }
 
@@ -334,7 +352,7 @@ export function homeNeeds(input: {
       detail: names(broken.map((schedule) => schedule.title)),
       action: "Open",
       target: { kind: "view", view: "schedules" },
-      address: `${broken.length === 1 ? "This Klaudia schedule failed" : "These Klaudia schedules failed"} on the last run: ${broken.map((schedule) => `${schedule.title} (${schedule.unit})`).join(", ")}. Read the log of each (journalctl --user -u <unit> -n 200), find the root cause and fix it in the klaudia repository, then start the unit once and confirm that it passes. Tell me what broke and what you changed.`,
+      address: `${broken.length === 1 ? "This Klaudia schedule failed" : "These Klaudia schedules failed"} on the last run: ${broken.map((schedule) => `${schedule.title} (${schedule.unit})`).join(", ")}. Read the log of each (journalctl --user -u <unit> -n 200) and find the root cause. Do not change the klaudia repository yourself: send what broke, the evidence and the fix you propose to the Klaudia-Core thread (t3_thread_send to ${KLAUDIA_CORE}), and tell me what you sent.`,
     });
   }
 
@@ -342,6 +360,13 @@ export function homeNeeds(input: {
     const degraded = worktrees.slots.filter(
       (slot) => !slot.exists || slot.containers_up < slot.containers_want,
     );
+    const slotLine = (slot: KlaudiaWorktree) => {
+      const owner = input.slotThreads?.get(slot.slot);
+      const state = slot.exists
+        ? `stack ${slot.containers_up} of ${slot.containers_want} up`
+        : "folder missing";
+      return `- slot ${slot.slot} ${slot.slug} (${state}): ${owner ? `the thread "${owner.title}" (id ${owner.id}) works in it` : "no thread is linked to it"}`;
+    };
     if (degraded[0]) {
       needs.push({
         key: "worktrees",
@@ -351,7 +376,7 @@ export function homeNeeds(input: {
         detail: names(degraded.map((slot) => `slot ${slot.slot} ${slot.slug}`)),
         action: "Open",
         target: { kind: "view", view: "home" },
-        address: `${degraded.length === 1 ? "This worktree slot is degraded" : "These worktree slots are degraded"}: ${degraded.map((slot) => `slot ${slot.slot} ${slot.slug} (${slot.exists ? `stack ${slot.containers_up} of ${slot.containers_want} up` : "folder missing"})`).join(", ")}. Find out why (wt ls, and the state and logs of the slot's containers) and bring the stack back up. If a slot is beyond repair or no longer needed, tell me and wait: tear nothing down without my go.`,
+        address: `${degraded.length === 1 ? "This worktree slot is degraded" : "These worktree slots are degraded"}:\n${degraded.map(slotLine).join("\n")}\n\nCheck why (wt ls, and the state and logs of the slot's containers). Where a thread works in the slot, do not repair anything yourself: send that thread what you found with t3_thread_send and ask it to bring its stack back up. Where no thread is linked, bring the stack back up yourself; if the slot is beyond repair or no longer needed, tell me and wait. Tear nothing down without my go. Tell me the cause, and what you did or whom you nudged.`,
       });
     }
     if (worktrees.disk_free_gb !== null && worktrees.disk_free_gb < worktrees.min_free_gb) {

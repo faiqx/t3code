@@ -1112,7 +1112,14 @@ button[data-k3-slot]:focus-visible {
   cursor: pointer;
 }
 
-[data-k3-address]:hover {
+[data-k3-home] [data-k3-address]:disabled {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: default;
+}
+
+[data-k3-address]:enabled:hover {
   background: color-mix(in srgb, var(--k3-teal) 18%, transparent);
 }
 

@@ -162,7 +162,7 @@ export function KlaudiaFloat<T extends HomeThread>({
         {shownNeeds.length > 0 ? (
           <ul className="flex flex-col gap-1.5" aria-label="Needs you">
             {shownNeeds.map((need) => (
-              <Need key={need.key} need={need} onGo={() => go(need.target)} />
+              <Need key={need.key} need={need} now={now} onGo={() => go(need.target)} />
             ))}
           </ul>
         ) : null}

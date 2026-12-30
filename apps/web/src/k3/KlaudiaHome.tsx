@@ -2,9 +2,10 @@
 // K3: the kontrol dashboard, the overlay's first page: what needs Faiq, the sessions at work,
 // the automation and the worktree slots, with Klaudia's face following how things stand.
 // It only reads; every row leads to the thread or the view that holds the thing itself.
-import { BotIcon } from "lucide-react";
+import { BotIcon, TimerIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
+import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import type { KlaudiaView } from "./klaudiaChatStore";
 import {
   homeMood,
@@ -18,7 +19,7 @@ import { FACES, MOODS } from "./klaudiaFaces";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
-import { KlaudiaRack } from "./KlaudiaWorktrees";
+import { KlaudiaRack, threadForSlot } from "./KlaudiaWorktrees";
 import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 
 import "./k3.css";
@@ -33,15 +34,23 @@ const caption = (now: number) => {
 
 export function Need({
   need,
+  now,
   onGo,
   onAddress,
 }: {
   need: HomeNeed;
+  now: number;
   onGo: () => void;
   /** Starts a new thread on it; without one the row has only its own action. */
   onAddress?: ((prompt: string) => void) | undefined;
 }) {
+  const rests = useSyncExternalStore(
+    klaudiaAddressStore.subscribe,
+    klaudiaAddressStore.getSnapshot,
+  );
   const address = need.address;
+  // After a click the button rests, so the same work is not started twice.
+  const left = (rests[need.key] ?? 0) - now;
   return (
     <li data-k3-need-row>
       <button type="button" data-k3-need onClick={onGo}>
@@ -57,10 +66,17 @@ export function Need({
           type="button"
           data-k3-address
           aria-label={`Address it: ${need.title}`}
-          onClick={() => onAddress(address)}
+          disabled={left > 0}
+          onClick={() => {
+            // The same clock the row is drawn with, so the rest shows at once.
+            klaudiaAddressStore.rest(need.key, now);
+            onAddress(address);
+          }}
         >
-          <BotIcon />
-          Address it
+          {left > 0 ? <TimerIcon /> : <BotIcon />}
+          {left > 0
+            ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
+            : "Address it"}
         </button>
       ) : null}
     </li>
@@ -94,6 +110,12 @@ export function KlaudiaHome<T extends HomeThread>({
     notifications: inbox.notifications,
     schedules: schedules.schedules,
     worktrees: worktrees.data,
+    slotThreads: new Map(
+      slots.flatMap((slot) => {
+        const owner = threadForSlot(slot, threads);
+        return owner ? [[slot.slot, { title: owner.title, id: owner.id }] as const] : [];
+      }),
+    ),
     now,
   });
   const runningSchedules = schedules.schedules.filter((schedule) => schedule.state === "running");
@@ -144,6 +166,7 @@ export function KlaudiaHome<T extends HomeThread>({
                 <Need
                   key={need.key}
                   need={need}
+                  now={now}
                   onGo={() => go(need.target)}
                   onAddress={onAddress}
                 />
