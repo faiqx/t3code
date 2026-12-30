@@ -118,6 +118,17 @@ export const markKlaudiaNotification = (id: string, as: "read" | "unread" | "rea
     headers: { "X-K3": "1" },
   });
 
+/** One action on many entries at once. The ids travel as plain text, so no preflight is needed. */
+export const bulkKlaudiaNotifications = (
+  ids: readonly string[],
+  action: "read" | "unread" | "delete",
+) =>
+  request<{ ok: true }>(`/api/notifications/bulk/${action}`, {
+    method: "POST",
+    headers: { "X-K3": "1" },
+    body: JSON.stringify(ids),
+  });
+
 export const deleteKlaudiaNotification = (id: string) =>
   request<{ ok: true }>(`/api/notifications/delete/${encodeURIComponent(id)}`, {
     method: "POST",

@@ -133,7 +133,9 @@ describe("KlaudiaInbox", () => {
     // Deleting asks first; cancelling keeps the row, confirming sends its id and drops it.
     await screen.getByRole("button", { name: "Delete: Archon analysis queued" }).click();
     await screen.getByRole("button", { name: "Cancel" }).click();
-    await expect.element(screen.getByText("Archon analysis queued")).toBeVisible();
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select: Archon analysis queued" }))
+      .toBeVisible();
     await screen.getByRole("button", { name: "Delete: Archon analysis queued" }).click();
     await screen.getByRole("button", { name: "Delete", exact: true }).click();
     await vi.waitFor(() => expect(posts.at(-1)).toMatch(/\/api\/notifications\/delete\/1\.1$/));
@@ -156,9 +158,32 @@ describe("KlaudiaInbox", () => {
     await expect.element(screen.getByRole("button", { name: "Klaudia's inbox" })).toBeVisible();
     expect(posts.at(-1)).toMatch(/\/api\/notifications\/read-all\/3\.1$/);
 
+    // Selecting rows brings the actions for many: here both entries left, unread again, then gone.
+    await screen.getByRole("checkbox", { name: "Select all shown" }).click();
+    await expect.element(screen.getByText("2 selected")).toBeVisible();
+    await screen.getByRole("button", { name: "Mark unread", exact: true }).click();
+    await vi.waitFor(() =>
+      expect(posts.some((post) => post.endsWith("/api/notifications/bulk/unread"))).toBe(true),
+    );
+    await expect.element(screen.getByText("2 selected")).not.toBeInTheDocument();
+    await screen
+      .getByRole("checkbox", {
+        name: "Select: You are on call today and no on-call summary is posted yet.",
+      })
+      .click();
+    await expect.element(screen.getByText("1 selected")).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
+    await screen.getByRole("button", { name: "Delete", exact: true }).click();
+    await screen
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
+    await vi.waitFor(() =>
+      expect(posts.some((post) => post.endsWith("/api/notifications/bulk/delete"))).toBe(true),
+    );
+
     klaudiaChatStore.close();
   });
 });

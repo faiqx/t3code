@@ -25,6 +25,7 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
 
@@ -77,15 +78,24 @@ function Line({ line }: { line: KlaudiaNotificationLine }) {
 
 function Row({
   item,
+  selected,
+  onSelect,
   onOpen,
   onDelete,
 }: {
   item: KlaudiaNotification;
+  selected: boolean;
+  onSelect: (selected: boolean) => void;
   onOpen: () => void;
   onDelete: () => void;
 }) {
   return (
-    <li className="flex items-center gap-1">
+    <li className="flex items-center gap-1 pl-2">
+      <Checkbox
+        aria-label={`Select: ${item.summary}`}
+        checked={selected}
+        onCheckedChange={(next) => onSelect(next === true)}
+      />
       <button
         type="button"
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent cursor-pointer"
@@ -189,6 +199,8 @@ export function KlaudiaInbox() {
   const [source, setSource] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [deleteMany, setDeleteMany] = useState(false);
   const { notifications, now } = state;
 
   if (state.status === "loading") {
@@ -241,6 +253,41 @@ export function KlaudiaInbox() {
     </AlertDialog>
   );
 
+  // Entries that have since gone from the list are no longer selected.
+  const selected = notifications.filter((item) => picked.has(item.id)).map((item) => item.id);
+  const confirmMany = (
+    <AlertDialog
+      open={deleteMany}
+      onOpenChange={(next) => (next ? undefined : setDeleteMany(false))}
+    >
+      <AlertDialogPopup>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {selected.length === 1
+              ? "Delete the selected notification?"
+              : `Delete ${selected.length} notifications?`}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            They go from this inbox for good. Any Slack message they came from stays.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+          <Button
+            variant="destructive"
+            onClick={() => {
+              setDeleteMany(false);
+              setPicked(new Set());
+              void klaudiaInboxStore.bulk(selected, "delete");
+            }}
+          >
+            Delete
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
+  );
+
   const open = notifications.find((item) => item.id === openId);
   if (open) {
     return (
@@ -273,9 +320,47 @@ export function KlaudiaInbox() {
     else days.push({ label, items: [item] });
   }
 
+  const shownIds = shown.map((item) => item.id);
+  const shownPicked = shownIds.filter((id) => picked.has(id)).length;
+  const bulk = (action: "read" | "unread") => {
+    setPicked(new Set());
+    void klaudiaInboxStore.bulk(selected, action);
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
       <div className="flex flex-wrap items-center gap-1">
+        <span className="flex pr-1 pl-2">
+          <Checkbox
+            aria-label="Select all shown"
+            checked={shownIds.length > 0 && shownPicked === shownIds.length}
+            indeterminate={shownPicked > 0 && shownPicked < shownIds.length}
+            onCheckedChange={(next) => setPicked(new Set(next === true ? shownIds : []))}
+          />
+        </span>
+        {selected.length > 0 ? (
+          <>
+            <span className="px-1 text-xs text-muted-foreground" role="status">
+              {`${selected.length} selected`}
+            </span>
+            <Button size="xs" variant="ghost" onClick={() => bulk("read")}>
+              <MailOpenIcon />
+              Mark read
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => bulk("unread")}>
+              <MailIcon />
+              Mark unread
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setDeleteMany(true)}>
+              <Trash2Icon />
+              Delete
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setPicked(new Set())}>
+              Clear
+            </Button>
+            <div className="w-2" />
+          </>
+        ) : null}
         <Button
           size="xs"
           variant={source === null ? "secondary" : "ghost"}
@@ -333,6 +418,13 @@ export function KlaudiaInbox() {
               <Row
                 key={item.id}
                 item={item}
+                selected={picked.has(item.id)}
+                onSelect={(on) => {
+                  const next = new Set(picked);
+                  if (on) next.add(item.id);
+                  else next.delete(item.id);
+                  setPicked(next);
+                }}
                 onOpen={() => {
                   setOpenId(item.id);
                   void klaudiaInboxStore.mark(item.id, false);
@@ -344,6 +436,7 @@ export function KlaudiaInbox() {
         </section>
       ))}
       {confirm}
+      {confirmMany}
     </div>
   );
 }

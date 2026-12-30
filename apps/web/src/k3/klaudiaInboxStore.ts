@@ -3,6 +3,7 @@
 // row always does, for the count).
 import { chimeEnabled, playChime, setChimeEnabled } from "./klaudiaChime";
 import {
+  bulkKlaudiaNotifications,
   deleteKlaudiaNotification,
   fetchKlaudiaNotifications,
   markKlaudiaNotification,
@@ -99,6 +100,24 @@ export const klaudiaInboxStore = {
     } catch {
       // The next reading shows it as it was.
     }
+  },
+  /** Reads, unreads or deletes the selected entries in one go; the list shows it at once. */
+  async bulk(ids: readonly string[], action: "read" | "unread" | "delete") {
+    if (ids.length === 0) return;
+    const chosen = new Set(ids);
+    const notifications =
+      action === "delete"
+        ? snapshot.notifications.filter((item) => !chosen.has(item.id))
+        : snapshot.notifications.map((item) =>
+            chosen.has(item.id) ? { ...item, unread: action === "unread" } : item,
+          );
+    set({ notifications, unread: notifications.filter((item) => item.unread).length });
+    try {
+      await bulkKlaudiaNotifications(ids, action);
+    } catch {
+      // The next reading shows the entries as they were.
+    }
+    await refresh();
   },
   /** Turns the ring for a new entry on or off; turning it on plays it once. */
   setSound(sound: boolean) {
