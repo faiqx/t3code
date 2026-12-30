@@ -6,6 +6,7 @@ import { ExternalLinkIcon, GlobeIcon, MessagesSquareIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { KlaudiaWorktree, KlaudiaWorktrees } from "./klaudiaPanel";
+import { STACK_ICONS } from "./klaudiaStackIcons";
 import { gap } from "./klaudiaTime";
 
 import "./k3.css";
@@ -101,12 +102,37 @@ export function threadForSlot<T extends WorktreeThread>(
 
 const gb = (bytes: number) => Math.round(bytes / 1024 ** 3);
 
-function Bars({ up, of }: { up: number; of: number }) {
+// An older panel service names no services; the count then lights that many, in order.
+const STACK = ["postgres", "timescaledb", "redis"];
+
+/** What of the slot is up: a mark per stack service, then BE and FE, each lit in the slot's colour. */
+function Lights({ slot }: { slot: KlaudiaWorktree }) {
+  const want = slot.services_want ?? STACK.slice(0, slot.containers_want);
+  const up = slot.services_up ?? want.slice(0, slot.containers_up);
   return (
-    <span data-k3-bars>
-      {Array.from({ length: of }, (_, index) => (
-        <i key={index} data-on={index < up ? "" : undefined} />
-      ))}
+    <span data-k3-slot-lights>
+      {want.map((service) => {
+        const icon = STACK_ICONS[service];
+        const on = up.includes(service);
+        return (
+          <svg
+            key={service}
+            viewBox="0 0 24 24"
+            role="img"
+            aria-label={`${icon?.label ?? service} ${on ? "up" : "down"}`}
+            data-on={on ? "" : undefined}
+          >
+            {icon ? <path d={icon.path} /> : <circle cx="12" cy="12" r="8" />}
+          </svg>
+        );
+      })}
+      <i />
+      <b data-on={slot.be_up ? "" : undefined} aria-label={`Backend ${slot.be_up ? "up" : "off"}`}>
+        {"BE"}
+      </b>
+      <b data-on={slot.fe_up ? "" : undefined} aria-label={`Admin ${slot.fe_up ? "up" : "off"}`}>
+        {"FE"}
+      </b>
     </span>
   );
 }
@@ -246,20 +272,12 @@ export function KlaudiaRack<T extends WorktreeThread>({
     ? Math.round(100 * (1 - data.memory.swap_free / data.memory.swap_total))
     : 0;
   const trouble = count("degraded") + count("stale");
-  const warnings = [
-    swapUsed >= 95 ? `swap ${swapUsed}% used` : null,
-    lowDisk ? `a new worktree needs ${data.min_free_gb} GB of disk` : null,
-  ].filter((warning) => warning !== null);
+  const swapFull = swapUsed >= 95;
 
   return (
     <section data-k3-card data-k3-rack aria-label="Worktrees">
-      <h3>
-        {"WORKTREES"}
-        <span data-tone={warnings.length > 0 ? "bad" : undefined}>
-          {[`${data.used} of ${data.total} slots`, ...warnings].join(" · ")}
-        </span>
-      </h3>
-      <dl data-k3-counts data-columns="5">
+      <h3>{"WORKTREES"}</h3>
+      <dl data-k3-counts data-columns="6">
         <div>
           <dd>
             {data.used}
@@ -270,6 +288,10 @@ export function KlaudiaRack<T extends WorktreeThread>({
         <div data-tone={count("running") ? "good" : undefined}>
           <dd>{count("running")}</dd>
           <dt>Running</dt>
+        </div>
+        <div>
+          <dd>{count("parked")}</dd>
+          <dt>Parked</dt>
         </div>
         {trouble ? (
           <div data-tone="bad">
@@ -282,19 +304,19 @@ export function KlaudiaRack<T extends WorktreeThread>({
             <dt>Starting</dt>
           </div>
         )}
-        <div>
+        <div data-warn={swapFull ? "" : undefined}>
           <dd>
             {data.memory ? gb(data.memory.available) : "?"}
             <small>{" GB"}</small>
           </dd>
-          <dt>Memory free</dt>
+          <dt>{swapFull ? `Memory free · swap ${swapUsed}% used` : "Memory free"}</dt>
         </div>
-        <div data-tone={lowDisk ? "bad" : undefined}>
+        <div data-tone={lowDisk ? "bad" : undefined} data-warn={lowDisk ? "" : undefined}>
           <dd>
             {data.disk_free_gb ?? "?"}
             <small>{" GB"}</small>
           </dd>
-          <dt>Disk free</dt>
+          <dt>{lowDisk ? `Disk free · a new one needs ${data.min_free_gb}` : "Disk free"}</dt>
         </div>
       </dl>
       <div data-k3-rack-body>
@@ -330,10 +352,7 @@ export function KlaudiaRack<T extends WorktreeThread>({
                   <small>{shortAge(slot.created, now)}</small>
                 </span>
                 <span data-k3-slot-name>{slot.slug}</span>
-                <span data-k3-slot-meter>
-                  <Bars up={slot.containers_up} of={slot.containers_want} />
-                  <Bars up={(slot.be_up ? 1 : 0) + (slot.fe_up ? 1 : 0)} of={2} />
-                </span>
+                <Lights slot={slot} />
               </button>
             );
           })}
@@ -352,7 +371,7 @@ export function KlaudiaRack<T extends WorktreeThread>({
             {STATES[key]}
           </span>
         ))}
-        <span>Meter: the stack's containers, then backend and admin</span>
+        <span>Lit when up: Postgres, Timescale, Redis, then backend (BE) and admin (FE)</span>
       </p>
     </section>
   );

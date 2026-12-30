@@ -388,6 +388,10 @@
   color: var(--k3-pink);
 }
 
+[data-k3-counts] [data-warn] dt {
+  color: var(--k3-pink);
+}
+
 [data-k3-counts] [data-tone="wait"] dd {
   color: var(--k3-amber);
 }
@@ -789,8 +793,8 @@
 
 /* K3: the worktree slots as a rack. Every slot keeps its place; a light, a tint and a meter
    say what state it is in, and the panel beside it tells the rest of the picked one. */
-[data-k3-counts][data-columns="5"] {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+[data-k3-counts][data-columns="6"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 [data-k3-counts] dd small {
@@ -970,27 +974,32 @@ button[data-k3-slot]:focus-visible {
   color: var(--muted-foreground);
 }
 
-[data-k3-slot-meter] {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 8px;
+[data-k3-slot-lights] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
 }
 
-[data-k3-bars] {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 3px;
+[data-k3-slot-lights] svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: currentColor;
 }
 
-[data-k3-bars] i {
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--muted-foreground) 16%, transparent);
+[data-k3-slot-lights] i {
+  flex: 1;
 }
 
-[data-k3-bars] i[data-on] {
-  background: var(--c);
+[data-k3-slot-lights] b {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+[data-k3-slot-lights] [data-on] {
+  color: var(--c);
 }
 
 [data-k3-slot-detail] {

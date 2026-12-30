@@ -105,11 +105,9 @@ describe("KlaudiaRack", () => {
       />,
     );
 
-    await expect
-      .element(
-        screen.getByText("5 of 20 slots · swap 100% used · a new worktree needs 35 GB of disk"),
-      )
-      .toBeVisible();
+    await expect.element(screen.getByText("Memory free · swap 100% used")).toBeVisible();
+    await expect.element(screen.getByText("Disk free · a new one needs 35")).toBeVisible();
+    await expect.element(screen.getByRole("term").filter({ hasText: /^Parked$/ })).toBeVisible();
     // The slot whose stack is short for three hours is the one that needs a look first.
     const detail = screen.getByRole("region", { name: "Slot 6" });
     await expect.element(detail.getByText("Degraded · 3 h")).toBeVisible();

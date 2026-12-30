@@ -149,6 +149,9 @@ export interface KlaudiaWorktree {
   readonly fe_port: number;
   readonly be_up: boolean;
   readonly fe_up: boolean;
+  /** The stack's services by name: the ones running, and the ones the slot should have. */
+  readonly services_up?: readonly string[];
+  readonly services_want?: readonly string[];
   /** The T3 thread whose shell ran `wt new`, which may be an agent of the thread that owns the work. */
   readonly thread_id?: string | null;
   /** The schedule that made it, when no thread did. */
