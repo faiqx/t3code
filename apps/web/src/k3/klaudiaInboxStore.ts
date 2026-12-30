@@ -1,5 +1,5 @@
 // K3: Klaudia's inbox, held outside React: what her automation reported, and how much of it
-// is unread. It asks the panel service once a minute while anything shows it (the sidebar
+// is unread. It asks the panel service every twenty seconds while anything shows it (the sidebar
 // row always does, for the count).
 import {
   deleteKlaudiaNotification,
@@ -8,7 +8,7 @@ import {
   type KlaudiaNotification,
 } from "./klaudiaPanel";
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 20_000;
 
 export interface KlaudiaInboxSnapshot {
   readonly status: "loading" | "unreachable" | "ready";

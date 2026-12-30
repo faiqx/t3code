@@ -29,7 +29,7 @@ export function KlaudiaDock() {
   const onKlaudiaThread = useOnKlaudiaThread();
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className="flex min-w-0 items-center gap-1 pt-1">
       {thread === null ? (
         // Nothing chosen yet: the thread on screen can become Klaudia's.
         <Button
@@ -63,7 +63,7 @@ export function KlaudiaDock() {
           <BellIcon />
         </Button>
         {unread > 0 ? (
-          <span className="pointer-events-none absolute -top-1.5 -right-1.5" aria-hidden>
+          <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
             <Badge size="sm" variant="destructive">
               {unread > 99 ? "99+" : unread}
             </Badge>
