@@ -112,15 +112,15 @@ describe("KlaudiaSlack", () => {
 
     await expect.element(page.getByRole("tab", { name: "To answer 3" })).toBeVisible();
     await expect.element(page.getByRole("tab", { name: "Dismissed 1" })).toBeVisible();
-    // Oldest first: the message that has waited longest is on top, and it is the open one.
-    const names = [...document.querySelectorAll("[data-k3-slack-head] strong")].map(
+    // Oldest first: the message that has waited longest is on top, and it is the one shown.
+    const names = [...document.querySelectorAll("[data-k3-slack-line] strong")].map(
       (node) => node.textContent,
     );
     expect(names).toEqual(["Sabine", "Akram", "Lutfi"]);
     await expect
       .element(page.getByText("No open ticket matches. A thread is suggested."))
       .toBeVisible();
-    // The others are one closed row each: no reply box until the row is opened.
+    // The others are one row each: the reply box below belongs to the picked row.
     expect(document.querySelectorAll("textarea")).toHaveLength(1);
     await expect.element(page.getByText("Working", { exact: true })).toBeVisible();
 
@@ -167,8 +167,7 @@ describe("KlaudiaSlack", () => {
     expect(calls[1]).toEqual({ path: "/api/slack/dismiss", body: { id: "D1-1.1" } });
 
     await page.getByRole("tab", { name: "Dismissed 1" }).click();
-    await expect.element(page.getByText("A thanks, nothing to answer.")).toBeVisible();
-    await page.getByRole("button", { name: /^Willy/ }).click();
+    // In the past tabs the newest one is shown without a click.
     await expect
       .element(page.getByText(/Klaudia put it aside, it needs no answer\. A thanks/))
       .toBeVisible();

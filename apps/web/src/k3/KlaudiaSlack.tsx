@@ -1,11 +1,9 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
-// K3: the Slack messages that are for Faiq, oldest first, one closed row each; the open one
-// shows the reply Klaudia drafted in a box he types over and sends, has written again, or
-// forwards to a new or an existing thread. Nothing is sent without his second click.
+// K3: the Slack messages that are for Faiq, oldest first, one row each on top; below it the
+// picked one, with the reply Klaudia drafted in a box he types over and sends, has written
+// again, or forwards to a thread. Nothing is sent without his second click.
 import {
   BotIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
   ExternalLinkIcon,
   PlusIcon,
   InfoIcon,
@@ -249,162 +247,168 @@ function Composer({ item, hand, now }: { item: KlaudiaMention; hand: Hand; now: 
 
 const firstLine = (text: string) => text.split("\n").find((line) => line.trim() !== "") ?? "";
 
-/** The row's state in a word, and what a closed row says under the message. */
-function rowState(item: KlaudiaMention, now: number): { tone: K3Tone; tag: string; under: string } {
+/** The message's state in a word. */
+function rowState(item: KlaudiaMention, now: number): { tone: K3Tone; tag: string } {
   if (item.state === "answered") {
     const at = item.answered ? ` ${clockTime(item.answered.time, now)}` : "";
     return {
       tone: "idle",
       tag: `${item.answered?.by === "k3" ? "Sent" : "Answered"}${at}`,
-      under: firstLine(item.answered?.text ?? ""),
     };
   }
   if (item.state === "dismissed")
     return {
       tone: "idle",
       tag: item.auto ? "Put aside" : "Dismissed",
-      under: item.auto ? (item.found ?? "Needs no answer.") : "Dismissed by you.",
     };
-  if (item.state === "drafting") return { tone: "run", tag: "Working", under: "" };
-  if (item.state === "failed") return { tone: "bad", tag: "No draft", under: "" };
-  return { tone: "good", tag: "Draft ready", under: "" };
+  if (item.state === "drafting") return { tone: "run", tag: "Working" };
+  if (item.state === "failed") return { tone: "bad", tag: "No draft" };
+  return { tone: "good", tag: "Draft ready" };
 }
 
-function Card({
+function Row({
   item,
   now,
-  open,
-  onToggle,
-  hand,
+  on,
+  onPick,
 }: {
   item: KlaudiaMention;
   now: number;
-  open: boolean;
-  onToggle: () => void;
-  hand: Hand;
+  on: boolean;
+  onPick: () => void;
 }) {
+  const { tone, tag } = rowState(item, now);
+  const more = item.messages.length - 1;
+  return (
+    <li data-k3-slack-item data-tone={toneOf(item.name)}>
+      <button type="button" data-k3-slack-row aria-pressed={on} onClick={onPick}>
+        <span data-k3-slack-avatar aria-hidden>
+          {item.name.slice(0, 1).toUpperCase()}
+        </span>
+        <span data-k3-slack-line>
+          <strong>{item.name}</strong>
+          <small>
+            {item.where}
+            {item.thread ? " · thread" : ""} · {clockTime(item.time, now)}
+          </small>
+          {firstLine(item.messages[0]?.text ?? "")}
+          {more > 0 ? ` (+${more} more)` : ""}
+        </span>
+        <K3Tag tone={tone}>{tag}</K3Tag>
+      </button>
+    </li>
+  );
+}
+
+/** The chosen message: what was written on the left, the reply on the right, half each. */
+function Detail({ item, now, hand }: { item: KlaudiaMention; now: number; hand: Hand }) {
   const restore = () =>
     void sendKlaudiaSlack("restore", item.id).then(
       () => klaudiaSlackStore.refresh(),
       failed("Could not bring it back"),
     );
-  const { tone, tag, under } = rowState(item, now);
-  const more = item.messages.length - 1;
+  const { tone, tag } = rowState(item, now);
   return (
-    <li data-k3-slack-item data-tone={toneOf(item.name)} data-open={open ? "" : undefined}>
-      <button type="button" data-k3-slack-row aria-expanded={open} onClick={onToggle}>
+    <section data-k3-slack-detail data-tone={toneOf(item.name)} aria-label={`From ${item.name}`}>
+      <header data-k3-slack-head>
         <span data-k3-slack-avatar aria-hidden>
           {item.name.slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0">
-          <span data-k3-slack-head>
-            <strong>{item.name}</strong>
-            <span>
-              {item.where}
-              {item.thread ? " · thread" : ""} · {clockTime(item.time, now)} · {gap(item.time, now)}{" "}
-              ago
-            </span>
-          </span>
-          {open ? null : (
-            <span data-k3-slack-line>
-              {firstLine(item.messages[0]?.text ?? "")}
-              {more > 0 ? ` (+${more} more)` : ""}
-            </span>
-          )}
-          {open || under === "" ? null : <span data-k3-slack-under>{under}</span>}
+          <strong>{item.name}</strong>
+          <small>
+            {item.where}
+            {item.thread ? " · thread" : ""} · {clockTime(item.time, now)} · {gap(item.time, now)}{" "}
+            ago
+          </small>
         </span>
         <K3Tag tone={tone}>{tag}</K3Tag>
-        {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
-      </button>
-      {open ? (
-        <div data-k3-slack-body>
-          <div data-k3-slack-cols>
-            <section>
-              <p data-k3-slack-label>
-                {item.first} wrote
-                {item.permalink ? (
-                  <a href={item.permalink} target="_blank" rel="noreferrer noopener">
-                    Open in Slack
-                    <ExternalLinkIcon />
-                  </a>
-                ) : null}
+      </header>
+      <div data-k3-slack-cols>
+        <section>
+          <p data-k3-slack-label>
+            {item.first} wrote
+            {item.permalink ? (
+              <a href={item.permalink} target="_blank" rel="noreferrer noopener">
+                Open in Slack
+                <ExternalLinkIcon />
+              </a>
+            ) : null}
+          </p>
+          <div data-k3-slack-box>
+            {item.messages.map((message) => (
+              <p key={message.ts} data-k3-slack-said>
+                {message.text}
               </p>
-              <div data-k3-slack-box>
-                {item.messages.map((message) => (
-                  <p key={message.ts} data-k3-slack-said>
-                    {message.text}
-                  </p>
-                ))}
-              </div>
-            </section>
-            <section>
-              {item.state === "drafting" ? (
-                <>
-                  <p data-k3-slack-label>Your reply</p>
-                  <span data-k3-slack-working>
-                    <img src={thinkingUrl} alt="" />
-                    Klaudia is working on this
-                    <span aria-hidden>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                  </span>
-                  <div data-k3-slack-tools>
-                    <DismissButton item={item} />
-                  </div>
-                </>
-              ) : null}
-              {item.state === "ready" || item.state === "failed" ? (
-                <>
-                  <p data-k3-slack-label>Your reply · goes out in the thread</p>
-                  {/* A new draft is a new box: what was typed over the old one does not carry over. */}
-                  <Composer key={item.gen} item={item} hand={hand} now={now} />
-                </>
-              ) : null}
-              {item.state === "answered" && item.answered ? (
-                <>
-                  <p data-k3-slack-label>
-                    {item.answered.by === "k3" ? "Sent from here" : "Answered in Slack"} at{" "}
-                    {clockTime(item.answered.time, now)}
-                  </p>
-                  <div data-k3-slack-box="mine">
-                    <p data-k3-slack-said>{item.answered.text}</p>
-                  </div>
-                </>
-              ) : null}
-              {item.state === "dismissed" ? (
-                <>
-                  <p data-k3-slack-label>{item.auto ? "Put aside by Klaudia" : "Dismissed"}</p>
-                  <div data-k3-slack-box="note">
-                    <p data-k3-slack-said>
-                      {item.auto
-                        ? `Klaudia put it aside, it needs no answer. ${item.found ?? ""}`
-                        : "Dismissed by you."}
-                    </p>
-                  </div>
-                  <div data-k3-slack-tools>
-                    <K3Button onClick={restore}>
-                      <Undo2Icon />
-                      Bring back
-                    </K3Button>
-                  </div>
-                </>
-              ) : null}
-            </section>
+            ))}
           </div>
-          {item.found && (item.state === "ready" || item.state === "failed") ? (
-            <p data-k3-slack-found>
-              <InfoIcon />
-              <span>
-                {item.found}
-                {item.wants_thread ? " A thread is suggested." : ""}
+        </section>
+        <section>
+          {item.state === "drafting" ? (
+            <>
+              <p data-k3-slack-label>Your reply</p>
+              <span data-k3-slack-working>
+                <img src={thinkingUrl} alt="" />
+                Klaudia is working on this
+                <span aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
               </span>
-            </p>
+              <div data-k3-slack-tools>
+                <DismissButton item={item} />
+              </div>
+            </>
           ) : null}
-        </div>
+          {item.state === "ready" || item.state === "failed" ? (
+            <>
+              <p data-k3-slack-label>Your reply · goes out in the thread</p>
+              {/* A new draft is a new box: what was typed over the old one does not carry over. */}
+              <Composer key={item.gen} item={item} hand={hand} now={now} />
+            </>
+          ) : null}
+          {item.state === "answered" && item.answered ? (
+            <>
+              <p data-k3-slack-label>
+                {item.answered.by === "k3" ? "Sent from here" : "Answered in Slack"} at{" "}
+                {clockTime(item.answered.time, now)}
+              </p>
+              <div data-k3-slack-box="mine">
+                <p data-k3-slack-said>{item.answered.text}</p>
+              </div>
+            </>
+          ) : null}
+          {item.state === "dismissed" ? (
+            <>
+              <p data-k3-slack-label>{item.auto ? "Put aside by Klaudia" : "Dismissed"}</p>
+              <div data-k3-slack-box="note">
+                <p data-k3-slack-said>
+                  {item.auto
+                    ? `Klaudia put it aside, it needs no answer. ${item.found ?? ""}`
+                    : "Dismissed by you."}
+                </p>
+              </div>
+              <div data-k3-slack-tools>
+                <K3Button onClick={restore}>
+                  <Undo2Icon />
+                  Bring back
+                </K3Button>
+              </div>
+            </>
+          ) : null}
+        </section>
+      </div>
+      {item.found && (item.state === "ready" || item.state === "failed") ? (
+        <p data-k3-slack-found>
+          <InfoIcon />
+          <span>
+            {item.found}
+            {item.wants_thread ? " A thread is suggested." : ""}
+          </span>
+        </p>
       ) : null}
-    </li>
+    </section>
   );
 }
 
@@ -423,8 +427,8 @@ export function KlaudiaSlack<T extends SlackThread>({
     klaudiaSlackStore.getSnapshot,
   );
   const [tab, setTab] = useState<Tab>("open");
-  // The row Faiq opened or closed by hand (null: all closed); undefined leaves it to the page.
-  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  // The row Faiq picked; while it is not in the list on screen, the first row is shown.
+  const [chosen, setChosen] = useState<string | null>(null);
   if (status === "unreachable" && items.length === 0) {
     return (
       <Empty>
@@ -438,13 +442,9 @@ export function KlaudiaSlack<T extends SlackThread>({
   // Oldest first where something waits, so the longest wait is on top; newest first in the past.
   const shown = items.filter((item) => inTab(item, tab));
   const ordered = tab === "open" ? shown : shown.toReversed();
-  // Where something waits, the oldest row is open, and the next one opens when it is gone.
-  const open =
-    chosen === null || ordered.some((item) => item.id === chosen)
-      ? chosen
-      : tab === "open"
-        ? ordered[0]?.id
-        : null;
+  // One message is always shown below the list: the picked one, else the first, so the next
+  // one comes up by itself when the shown one is sent or dismissed.
+  const shownItem = ordered.find((item) => item.id === chosen) ?? ordered[0];
   const hand: Hand = {
     threads,
     fresh: onAddress,
@@ -456,7 +456,7 @@ export function KlaudiaSlack<T extends SlackThread>({
       : undefined,
   };
   return (
-    <div data-k3-slack className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-6">
+    <div data-k3-slack className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-6">
       <div data-k3-pull-tabs role="tablist" aria-label="Slack messages">
         {TABS.map((entry) => (
           <button
@@ -466,30 +466,33 @@ export function KlaudiaSlack<T extends SlackThread>({
             aria-selected={tab === entry.tab}
             onClick={() => {
               setTab(entry.tab);
-              setChosen(undefined);
+              setChosen(null);
             }}
           >
             {entry.label} <b>{items.filter((item) => inTab(item, entry.tab)).length}</b>
           </button>
         ))}
       </div>
-      {ordered.length === 0 ? (
+      {shownItem === undefined ? (
         <p className="text-sm text-muted-foreground">
           {tab === "open" ? "Nothing in Slack waits for you." : "None yet."}
         </p>
       ) : (
-        <ul>
-          {ordered.map((item) => (
-            <Card
-              key={item.id}
-              item={item}
-              now={now}
-              open={open === item.id}
-              onToggle={() => setChosen(open === item.id ? null : item.id)}
-              hand={hand}
-            />
-          ))}
-        </ul>
+        // The list and the message take half the height each; each scrolls on its own.
+        <>
+          <ul data-k3-slack-list>
+            {ordered.map((item) => (
+              <Row
+                key={item.id}
+                item={item}
+                now={now}
+                on={item.id === shownItem.id}
+                onPick={() => setChosen(item.id)}
+              />
+            ))}
+          </ul>
+          <Detail key={shownItem.id} item={shownItem} now={now} hand={hand} />
+        </>
       )}
     </div>
   );
