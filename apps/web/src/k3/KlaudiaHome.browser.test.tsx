@@ -383,6 +383,10 @@ describe("KlaudiaHome", () => {
     // What a new thread can deal with carries its own request; a waiting session does not.
     await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(5);
     const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
+    // A thread is real work, so the first click only arms the button.
+    await degraded.click();
+    expect(addressed).toHaveLength(0);
+    await expect.element(degraded).toHaveTextContent("Click again");
     await degraded.click();
     expect(addressed).toHaveLength(1);
     expect(titles).toEqual(["A worktree is degraded"]);
@@ -403,6 +407,7 @@ describe("KlaudiaHome", () => {
     // Only the pull request no thread took is left; the one handed over and the one seen once are not.
     await expect.element(needs.getByText("clinic-os#11843 · 1 with no thread")).toBeVisible();
     await expect.element(needs.getByText(/Review.? to address/)).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Address it: Approved and ready to merge" }).click();
     await screen.getByRole("button", { name: "Address it: Approved and ready to merge" }).click();
     expect(addressed[1]).toContain("Nudge nobody");
     // Only the one that has waited more than two hours is chased, with its reviewer named.

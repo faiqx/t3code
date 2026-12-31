@@ -103,6 +103,15 @@ export function Need({
       sent ? undefined : klaudiaAddressStore.wake(need.key),
     );
   });
+  // A thread is real work, so starting one takes a second click too.
+  const [addressing, addressIt] = useSecondClick(() => {
+    if (!onAddress || !address) return;
+    klaudiaAddressStore.rest(need.key, now);
+    void onAddress({ title: need.title, prompt: address }).then(
+      (started) => (started ? undefined : klaudiaAddressStore.wake(need.key)),
+      () => klaudiaAddressStore.wake(need.key),
+    );
+  });
   // After a click the button rests, so the same work is not started twice.
   const left = (rests[need.key] ?? 0) - now;
   return (
@@ -119,20 +128,16 @@ export function Need({
           kind="action"
           data-k3-address
           aria-label={`Address it: ${need.title}`}
+          armed={addressing}
           disabled={left > 0}
-          onClick={() => {
-            // The same clock the row is drawn with, so the rest shows at once.
-            klaudiaAddressStore.rest(need.key, now);
-            void onAddress({ title: need.title, prompt: address }).then(
-              (started) => (started ? undefined : klaudiaAddressStore.wake(need.key)),
-              () => klaudiaAddressStore.wake(need.key),
-            );
-          }}
+          onClick={addressIt}
         >
           {left > 0 ? <TimerIcon /> : <BotIcon />}
           {left > 0
             ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
-            : "Address it"}
+            : addressing
+              ? "Click again"
+              : "Address it"}
         </K3Button>
       ) : null}
       {onAddress && need.nudge ? (
