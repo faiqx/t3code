@@ -147,9 +147,7 @@ export function KlaudiaPulls({
             {status === "unreachable" ? "The Klaudia service is not answering" : "No list yet"}
           </EmptyTitle>
           <EmptyDescription>
-            {status === "unreachable"
-              ? message
-              : "The open pull requests check runs on the hour and the half hour."}
+            {status === "unreachable" ? message : "The open pull requests check runs every minute."}
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
