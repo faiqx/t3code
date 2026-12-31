@@ -1371,6 +1371,14 @@ button[data-k3-slot-action]:enabled:hover {
 }
 
 [data-k3-slack-list] {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+[data-k3-slack-list] > ul {
+  min-height: 0;
+  flex: 1;
   overflow-y: auto;
 }
 
@@ -1930,4 +1938,18 @@ a[data-k3-btn]:hover,
 [data-k3-inbox-detail] {
   border-color: color-mix(in srgb, #0891a6 45%, var(--border));
   background: color-mix(in srgb, var(--muted-foreground) 8%, var(--background));
+}
+
+/* A scrolling list whose rows fade out at an edge with more to scroll to, so a row under the
+   edge reads as more, not as cut. It sits inside the bordered box, so the border stays. */
+[data-k3-edge-fade] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--k3-fade-top),
+    #000 calc(100% - var(--k3-fade-bottom)),
+    transparent
+  );
+  animation: k3-needs-fade linear both;
+  animation-timeline: scroll(self);
 }

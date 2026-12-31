@@ -480,17 +480,19 @@ export function KlaudiaSlack<T extends SlackThread>({
       ) : (
         // The list and the message take half the height each; each scrolls on its own.
         <>
-          <ul data-k3-slack-list>
-            {ordered.map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                now={now}
-                on={item.id === shownItem.id}
-                onPick={() => setChosen(item.id)}
-              />
-            ))}
-          </ul>
+          <div data-k3-slack-list>
+            <ul data-k3-edge-fade>
+              {ordered.map((item) => (
+                <Row
+                  key={item.id}
+                  item={item}
+                  now={now}
+                  on={item.id === shownItem.id}
+                  onPick={() => setChosen(item.id)}
+                />
+              ))}
+            </ul>
+          </div>
           <Detail key={shownItem.id} item={shownItem} now={now} hand={hand} />
         </>
       )}

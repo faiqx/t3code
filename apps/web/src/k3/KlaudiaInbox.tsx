@@ -410,33 +410,38 @@ export function KlaudiaInbox() {
       ) : null}
       {open ? (
         <>
-          <div className="flex min-h-0 flex-1 basis-0 flex-col gap-2 overflow-y-auto rounded-lg border py-2">
-            {days.map((day) => (
-              <section key={day.label} className="flex flex-col gap-1">
-                <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
-                <ul className="flex flex-col">
-                  {day.items.map((item) => (
-                    <Row
-                      key={item.id}
-                      item={item}
-                      selected={picked.has(item.id)}
-                      shown={item.id === open?.id}
-                      onSelect={(on) => {
-                        const next = new Set(picked);
-                        if (on) next.add(item.id);
-                        else next.delete(item.id);
-                        setPicked(next);
-                      }}
-                      onOpen={() => {
-                        setOpenId(item.id);
-                        void klaudiaInboxStore.mark(item.id, false);
-                      }}
-                      onDelete={() => setDeleteId(item.id)}
-                    />
-                  ))}
-                </ul>
-              </section>
-            ))}
+          <div className="flex min-h-0 flex-1 basis-0 flex-col overflow-hidden rounded-lg border">
+            <div
+              data-k3-edge-fade
+              className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-2"
+            >
+              {days.map((day) => (
+                <section key={day.label} className="flex flex-col gap-1">
+                  <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
+                  <ul className="flex flex-col">
+                    {day.items.map((item) => (
+                      <Row
+                        key={item.id}
+                        item={item}
+                        selected={picked.has(item.id)}
+                        shown={item.id === open?.id}
+                        onSelect={(on) => {
+                          const next = new Set(picked);
+                          if (on) next.add(item.id);
+                          else next.delete(item.id);
+                          setPicked(next);
+                        }}
+                        onOpen={() => {
+                          setOpenId(item.id);
+                          void klaudiaInboxStore.mark(item.id, false);
+                        }}
+                        onDelete={() => setDeleteId(item.id)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           </div>
           <Detail key={open.id} item={open} now={now} onDelete={() => setDeleteId(open.id)} />
         </>
