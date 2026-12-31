@@ -277,7 +277,15 @@ export function KlaudiaHome<T extends HomeThread>({
         <section data-k3-card aria-label="Sessions">
           <h3>
             {"SESSIONS"}
-            <span>{`${sessions.rows.length} open`}</span>
+            <span>
+              {[
+                sessions.waiting > 0 ? `${sessions.waiting} waiting` : "",
+                sessions.running > 0 ? `${sessions.running} running` : "",
+                sessions.error > 0 ? `${sessions.error} failed` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || "none"}
+            </span>
           </h3>
           {sessions.rows.length === 0 ? (
             <p data-k3-empty>No session is running or waiting.</p>
