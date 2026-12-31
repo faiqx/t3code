@@ -1335,6 +1335,12 @@ button[data-k3-slot-action]:enabled:hover {
   overflow-wrap: break-word;
 }
 
+/* Every row is as high as three lines (two of state, one of title), its text centred in it. */
+[data-k3-pull-text] {
+  min-height: calc(2lh + 17px);
+  justify-content: center;
+}
+
 [data-k3-pull] strong {
   font-weight: 800;
   color: color-mix(in srgb, var(--k3-tone) 85%, var(--foreground));

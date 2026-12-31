@@ -109,7 +109,7 @@ function Line({ line, now, onAddress }: { line: PullLine; now: number; onAddress
       <a data-k3-ref href={line.pull.url} target="_blank" rel="noreferrer noopener">
         {line.pull.ref}
       </a>
-      <span className="flex min-w-0 flex-col">
+      <span data-k3-pull-text className="flex min-w-0 flex-col">
         <span>
           <strong>{line.lead}</strong>
           <span>{line.rest}</span>
