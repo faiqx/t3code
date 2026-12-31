@@ -9,9 +9,11 @@ import {
   ChevronDownIcon,
   MessageCircleIcon,
   PinIcon,
+  SlackIcon,
 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
+import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 
@@ -27,6 +29,7 @@ import {
   type HomeNeed,
   type HomeThread,
 } from "./klaudiaHome.logic";
+import { useKlaudiaSlackOpen } from "./KlaudiaSlack";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
 import { klaudiaPullsStore } from "./klaudiaPullsStore";
 import { klaudiaStore } from "./klaudiaStore";
@@ -61,6 +64,7 @@ export function KlaudiaFloat<T extends HomeThread>({
   const [folded, setFolded] = useState(readFolded);
   const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
   const inbox = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
+  const slackOpen = useKlaudiaSlackOpen();
   const schedules = useSyncExternalStore(klaudiaStore.subscribe, klaudiaStore.getSnapshot);
   const pulls = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
   const now = Math.max(inbox.now, schedules.now);
@@ -198,6 +202,39 @@ export function KlaudiaFloat<T extends HomeThread>({
             <Button
               size="icon-sm"
               variant="outline"
+              aria-label={slackOpen > 0 ? `Slack, ${slackOpen} to answer` : "Slack"}
+              onClick={() => show("slack")}
+            >
+              <SlackIcon />
+            </Button>
+            {slackOpen > 0 ? (
+              <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
+                <Badge size="sm" variant="destructive">
+                  {slackOpen > 99 ? "99+" : slackOpen}
+                </Badge>
+              </span>
+            ) : null}
+          </div>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label="Pull requests"
+            onClick={() => show("pulls")}
+          >
+            <PullRequestGlyph.pullRequest />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label="Klaudia's schedules"
+            onClick={() => show("schedules")}
+          >
+            <CalendarClockIcon />
+          </Button>
+          <div className="relative">
+            <Button
+              size="icon-sm"
+              variant="outline"
               aria-label={
                 inbox.unread > 0 ? `Klaudia's inbox, ${inbox.unread} unread` : "Klaudia's inbox"
               }
@@ -213,14 +250,6 @@ export function KlaudiaFloat<T extends HomeThread>({
               </span>
             ) : null}
           </div>
-          <Button
-            size="icon-sm"
-            variant="outline"
-            aria-label="Klaudia's schedules"
-            onClick={() => show("schedules")}
-          >
-            <CalendarClockIcon />
-          </Button>
         </div>
       </section>
     </div>
