@@ -201,6 +201,8 @@ export interface KlaudiaPull {
   readonly branch?: string;
   /** The names of its failing checks. */
   readonly checks?: readonly string[];
+  /** The base branch its failing checks also fail on for other people's pull requests. */
+  readonly shared?: string | null;
   /** Names the state K3 hands to the owning thread, once: null where there is none to hand. */
   readonly key?: string | null;
   /** For how many checks in a row it has been in that state. */

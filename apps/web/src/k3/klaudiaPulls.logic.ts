@@ -158,6 +158,20 @@ export function pullLines(
           checks.length === 0
             ? "Checks are failing"
             : `${checks.join(", ")} ${checks.length === 1 ? "is" : "are"} failing`;
+        // Red on its base branch for other people too: no thread of ours is asked to fix it.
+        if (pull.shared) {
+          return {
+            pull,
+            lane: "other",
+            icon: "checks",
+            tone: "wait",
+            lead,
+            rest: ` on other ${pull.shared} pull requests too, so it is not ours to fix here`,
+            action: null,
+            needsMe: false,
+            age,
+          };
+        }
         return ours(pull, "checks", lead, "failing checks", () =>
           pullPrompts.checks([pull], asOf, now),
         );
