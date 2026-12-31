@@ -35,6 +35,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 
 import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
+import { isThreadWorking } from "./klaudiaHome.logic";
 import { useAddressNeed } from "./useAddressNeed";
 import { useTellThread } from "./useTellThread";
 import { useAskKontrol } from "./useAskKontrol";
@@ -212,7 +213,7 @@ function SlackView() {
   return (
     <KlaudiaSlack
       onAddress={useAddressNeed(klaudiaProjectId)}
-      threads={threads}
+      threads={threads.map((thread) => ({ ...thread, working: isThreadWorking(thread) }))}
       onTell={useTellThread()}
     />
   );

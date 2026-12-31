@@ -39,6 +39,8 @@ export interface SlackThread {
   readonly updatedAt: string;
   readonly archivedAt: string | null;
   readonly deletedAt: string | null;
+  /** At work right now. */
+  readonly working?: boolean | undefined;
 }
 /** Where a follow-up goes: a new thread, or one of the threads that exist. */
 interface Hand {
@@ -139,7 +141,7 @@ function ThreadChoice({
     <div data-k3-slack-choice>
       <input
         aria-label="Find a thread"
-        placeholder="Forward to which thread? Type to find one"
+        placeholder="Type to find a thread"
         value={query}
         autoFocus
         onChange={(event) => setQuery(event.target.value)}
@@ -156,9 +158,9 @@ function ThreadChoice({
         {threads.map((thread) => (
           <li key={thread.id}>
             <button type="button" onClick={() => onPick(thread)}>
-              <BotIcon />
+              <i data-live={thread.working ? "" : undefined} />
               <span>{thread.title}</span>
-              <small>{gap(thread.updatedAt, now)} ago</small>
+              <small>{thread.working ? "working now" : `${gap(thread.updatedAt, now)} ago`}</small>
             </button>
           </li>
         ))}
@@ -197,62 +199,51 @@ function Composer({ item, hand, now }: { item: KlaudiaMention; hand: Hand; now: 
     else void hand.tell?.(thread, followUp(item, text, true).prompt);
   };
   return (
-    <>
-      <div data-k3-slack-draft>
-        <textarea
-          aria-label={`Reply to ${item.name}`}
-          value={text}
-          placeholder={
-            item.state === "failed"
-              ? "Klaudia could not draft this one. Write the reply here, or have it drafted again."
-              : "Write the reply"
-          }
-          onChange={(event) => change(event.target.value === draft ? null : event.target.value)}
-        />
-        <div data-k3-slack-bar>
-          <K3Button
-            disabled={busy}
-            onClick={() => {
-              // What was typed over the draft goes along as what to change.
-              const hint = edit !== null && edit.trim() !== "" ? edit.trim() : undefined;
-              act(
-                sendKlaudiaSlack("redraft", item.id, hint).then(() => change(null)),
-                "Could not ask for another draft",
-              );
-            }}
-          >
-            <RefreshCwIcon />
-            Redraft
+    <div data-k3-slack-draft>
+      <textarea
+        aria-label={`Reply to ${item.name}`}
+        value={text}
+        placeholder={
+          item.state === "failed"
+            ? "Klaudia could not draft this one. Write the reply here, or have it drafted again."
+            : "Write the reply"
+        }
+        onChange={(event) => change(event.target.value === draft ? null : event.target.value)}
+      />
+      <div data-k3-slack-bar>
+        <K3Button
+          disabled={busy}
+          onClick={() => {
+            // What was typed over the draft goes along as what to change.
+            const hint = edit !== null && edit.trim() !== "" ? edit.trim() : undefined;
+            act(
+              sendKlaudiaSlack("redraft", item.id, hint).then(() => change(null)),
+              "Could not ask for another draft",
+            );
+          }}
+        >
+          <RefreshCwIcon />
+          Redraft
+        </K3Button>
+        {hand.fresh || hand.tell ? (
+          <K3Button pressed={choosing} disabled={busy} onClick={() => setChoosing(!choosing)}>
+            <BotIcon />
+            Follow up in a thread
           </K3Button>
-          {hand.fresh || hand.tell ? (
-            <K3Button pressed={choosing} disabled={busy} onClick={() => setChoosing(!choosing)}>
-              <BotIcon />
-              Follow up in a thread
-            </K3Button>
-          ) : null}
-          <DismissButton item={item} disabled={busy} />
-          <K3Button
-            kind="primary"
-            armed={sending}
-            disabled={busy || text.trim() === ""}
-            onClick={send}
-          >
-            <SendIcon />
-            {sending ? "Click again to send" : "Send"}
-          </K3Button>
-        </div>
-        {choosing ? <ThreadChoice hand={hand} now={now} onPick={pick} /> : null}
+        ) : null}
+        <DismissButton item={item} disabled={busy} />
+        <K3Button
+          kind="primary"
+          armed={sending}
+          disabled={busy || text.trim() === ""}
+          onClick={send}
+        >
+          <SendIcon />
+          {sending ? "Click again to send" : "Send"}
+        </K3Button>
       </div>
-      {item.found ? (
-        <p data-k3-slack-found>
-          <InfoIcon />
-          <span>
-            {item.found}
-            {item.wants_thread ? " A thread is suggested." : ""}
-          </span>
-        </p>
-      ) : null}
-    </>
+      {choosing ? <ThreadChoice hand={hand} now={now} onPick={pick} /> : null}
+    </div>
   );
 }
 
@@ -327,65 +318,90 @@ function Card({
       </button>
       {open ? (
         <div data-k3-slack-body>
-          {item.messages.map((message) => (
-            <p key={message.ts} data-k3-slack-said>
-              {message.text}
-            </p>
-          ))}
-          {item.state === "drafting" ? (
-            <span data-k3-slack-working>
-              <img src={thinkingUrl} alt="" />
-              Klaudia is working on this
-              <span aria-hidden>
-                <i />
-                <i />
-                <i />
-              </span>
-            </span>
-          ) : null}
-          {item.state === "ready" || item.state === "failed" ? (
-            // A new draft is a new box: what was typed over the old one does not carry over.
-            <Composer key={item.gen} item={item} hand={hand} now={now} />
-          ) : null}
-          {item.state === "answered" && item.answered ? (
-            <p data-k3-slack-found>
-              <SendIcon />
-              <span>
-                {item.answered.by === "k3" ? "Sent from here" : "Answered in Slack"} at{" "}
-                {clockTime(item.answered.time, now)}: {item.answered.text}
-              </span>
-            </p>
-          ) : null}
-          {item.state === "dismissed" ? (
+          <div data-k3-slack-cols>
+            <section>
+              <p data-k3-slack-label>
+                {item.first} wrote
+                {item.permalink ? (
+                  <a href={item.permalink} target="_blank" rel="noreferrer noopener">
+                    Open in Slack
+                    <ExternalLinkIcon />
+                  </a>
+                ) : null}
+              </p>
+              <div data-k3-slack-box>
+                {item.messages.map((message) => (
+                  <p key={message.ts} data-k3-slack-said>
+                    {message.text}
+                  </p>
+                ))}
+              </div>
+            </section>
+            <section>
+              {item.state === "drafting" ? (
+                <>
+                  <p data-k3-slack-label>Your reply</p>
+                  <span data-k3-slack-working>
+                    <img src={thinkingUrl} alt="" />
+                    Klaudia is working on this
+                    <span aria-hidden>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  </span>
+                  <div data-k3-slack-tools>
+                    <DismissButton item={item} />
+                  </div>
+                </>
+              ) : null}
+              {item.state === "ready" || item.state === "failed" ? (
+                <>
+                  <p data-k3-slack-label>Your reply · goes out in the thread</p>
+                  {/* A new draft is a new box: what was typed over the old one does not carry over. */}
+                  <Composer key={item.gen} item={item} hand={hand} now={now} />
+                </>
+              ) : null}
+              {item.state === "answered" && item.answered ? (
+                <>
+                  <p data-k3-slack-label>
+                    {item.answered.by === "k3" ? "Sent from here" : "Answered in Slack"} at{" "}
+                    {clockTime(item.answered.time, now)}
+                  </p>
+                  <div data-k3-slack-box>
+                    <p data-k3-slack-said>{item.answered.text}</p>
+                  </div>
+                </>
+              ) : null}
+              {item.state === "dismissed" ? (
+                <>
+                  <p data-k3-slack-label>{item.auto ? "Put aside by Klaudia" : "Dismissed"}</p>
+                  <div data-k3-slack-box>
+                    <p data-k3-slack-said>
+                      {item.auto
+                        ? `Klaudia put it aside, it needs no answer. ${item.found ?? ""}`
+                        : "Dismissed by you."}
+                    </p>
+                  </div>
+                  <div data-k3-slack-tools>
+                    <K3Button onClick={restore}>
+                      <Undo2Icon />
+                      Bring back
+                    </K3Button>
+                  </div>
+                </>
+              ) : null}
+            </section>
+          </div>
+          {item.found && (item.state === "ready" || item.state === "failed") ? (
             <p data-k3-slack-found>
               <InfoIcon />
               <span>
-                {item.auto
-                  ? `Klaudia put it aside, it needs no answer. ${item.found ?? ""}`
-                  : "Dismissed by you."}
+                {item.found}
+                {item.wants_thread ? " A thread is suggested." : ""}
               </span>
             </p>
           ) : null}
-          <div data-k3-slack-tools>
-            {item.permalink ? (
-              <a
-                data-k3-btn="quiet"
-                href={item.permalink}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                <ExternalLinkIcon />
-                Open in Slack
-              </a>
-            ) : null}
-            {item.state === "drafting" ? <DismissButton item={item} /> : null}
-            {item.state === "dismissed" ? (
-              <K3Button onClick={restore}>
-                <Undo2Icon />
-                Bring back
-              </K3Button>
-            ) : null}
-          </div>
         </div>
       ) : null}
     </li>

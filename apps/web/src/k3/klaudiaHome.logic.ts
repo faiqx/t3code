@@ -87,6 +87,12 @@ function slotOf(thread: HomeThread, slots: readonly KlaudiaWorktree[]): number |
   return null;
 }
 
+/** Whether a thread is at work right now, its background agents included. */
+export const isThreadWorking = (thread: HomeThread) =>
+  thread.remoteWorking === true ||
+  thread.holdsBackgroundWork === true ||
+  OPEN_RUN.has(thread.runtime?.status ?? "idle");
+
 /**
  * The sessions worth a row: those waiting for an answer first, then those at work (longest
  * first), then those whose last run failed in the past day. Finished ones are only counted.
@@ -101,10 +107,7 @@ export function homeSessions<T extends HomeThread>(
   for (const thread of threads) {
     if (thread.archivedAt || thread.deletedAt) continue;
     const run = thread.latestRun;
-    const working =
-      thread.remoteWorking === true ||
-      thread.holdsBackgroundWork === true ||
-      OPEN_RUN.has(thread.runtime?.status ?? "idle");
+    const working = isThreadWorking(thread);
     const approval = thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval";
     const question = thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input";
     if (approval || question || (thread.hasActionableProposedPlan && !working)) {

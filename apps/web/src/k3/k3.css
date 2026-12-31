@@ -1365,11 +1365,65 @@ button[data-k3-slot-action]:enabled:hover {
   border-top: 0;
 }
 
+/* The open row is a grey card; what was written and the reply are the white boxes on it. */
 [data-k3-slack-item][data-open] {
   margin: 4px 0;
   border: 1px solid color-mix(in srgb, var(--k3-teal) 45%, var(--border));
   border-radius: 8px;
-  background: color-mix(in srgb, var(--k3-teal) 4%, transparent);
+  background: color-mix(in srgb, var(--muted-foreground) 8%, var(--background));
+}
+
+[data-k3-slack-cols] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+[data-k3-slack-cols] > section {
+  min-width: 0;
+  flex: 5 1 320px;
+}
+
+[data-k3-slack-cols] > section + section {
+  flex-grow: 6;
+}
+
+[data-k3-slack-label] {
+  display: flex;
+  align-items: center;
+  margin: 0 0 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+[data-k3-slack-label] a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--k3-teal);
+}
+
+[data-k3-slack-label] a:hover {
+  text-decoration: underline;
+}
+
+[data-k3-slack-box] {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--background);
+}
+
+[data-k3-slack-box] > :last-child {
+  margin-bottom: 0;
 }
 
 [data-k3-slack-item][data-open] + [data-k3-slack-item] {
@@ -1411,12 +1465,28 @@ button[data-k3-slot-action]:enabled:hover {
 }
 
 [data-k3-slack-body] {
-  padding: 0 12px 10px 48px;
+  padding: 2px 12px 12px;
 }
 
 [data-k3-slack-choice] {
   border-top: 1px solid var(--border);
-  padding: 7px;
+  border-radius: 0 0 5px 5px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--k3-teal) 5%, transparent);
+}
+
+[data-k3-slack-choice] i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  opacity: 0.45;
+}
+
+[data-k3-slack-choice] i[data-live] {
+  background: var(--k3-teal);
+  opacity: 1;
 }
 
 [data-k3-slack-choice] input {
@@ -1427,7 +1497,7 @@ button[data-k3-slot-action]:enabled:hover {
   padding: 0 8px;
   font: inherit;
   color: inherit;
-  background: transparent;
+  background: var(--background);
   outline: none;
 }
 
@@ -1539,8 +1609,7 @@ button[data-k3-slot-action]:enabled:hover {
 }
 
 [data-k3-slack-draft] {
-  margin-top: 9px;
-  border: 1px solid color-mix(in srgb, var(--k3-teal) 35%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--k3-teal) 55%, var(--border));
   border-radius: 6px;
   background: var(--background);
 }
@@ -1556,7 +1625,7 @@ button[data-k3-slot-action]:enabled:hover {
   min-height: 2lh;
   resize: none;
   border: 0;
-  padding: 10px 12px 2px;
+  padding: 10px 12px;
   font: inherit;
   line-height: 1.5;
   color: inherit;
@@ -1567,9 +1636,11 @@ button[data-k3-slot-action]:enabled:hover {
 
 [data-k3-slack-bar] {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  padding: 6px 7px 7px;
+  border-top: 1px solid var(--border);
+  padding: 6px 7px;
 }
 
 [data-k3-slack-bar] [data-k3-btn="primary"] {
@@ -1580,7 +1651,7 @@ button[data-k3-slot-action]:enabled:hover {
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  margin: 7px 0 0;
+  margin: 10px 0 0;
   font-size: 11px;
   line-height: 1.4;
   color: var(--muted-foreground);
@@ -1600,7 +1671,7 @@ button[data-k3-slot-action]:enabled:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 9px;
+  margin-top: 0;
   border: 1px solid color-mix(in srgb, var(--k3-teal) 25%, transparent);
   border-radius: 8px;
   padding: 5px 13px 5px 5px;

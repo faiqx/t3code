@@ -99,7 +99,7 @@ describe("KlaudiaSlack", () => {
           }}
           threads={[
             thread("t1", "Letter PDF page breaks", 12, null),
-            thread("t2", "Sidebar v2.1 volumes", 3, null),
+            { ...thread("t2", "Sidebar v2.1 volumes", 3, null), working: true },
             thread("t3", "An archived one", 1, ago(1)),
           ]}
           onTell={(to, text) => {
@@ -150,11 +150,12 @@ describe("KlaudiaSlack", () => {
 
     // Or it is forwarded to a thread that already works on it, found by part of its name.
     await page.getByRole("button", { name: "Follow up in a thread" }).click();
-    await page.getByRole("textbox", { name: "Find a thread" }).fill("letter");
-    await expect.element(page.getByText("Sidebar v2.1 volumes")).not.toBeInTheDocument();
+    await expect.element(page.getByText("working now")).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
+    await page.getByRole("textbox", { name: "Find a thread" }).fill("letter");
+    await expect.element(page.getByText("Sidebar v2.1 volumes")).not.toBeInTheDocument();
     await page.getByRole("button", { name: /Letter PDF page breaks/ }).click();
     expect(told[0]?.thread).toBe("t1");
     expect(told[0]?.text).toContain("forwarded it to this thread");
