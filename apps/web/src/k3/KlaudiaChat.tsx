@@ -415,17 +415,28 @@ export function KlaudiaChatHost() {
             </div>
           </SheetHeader>
           {/* Drawing a long thread takes a moment, which showed as an empty white panel on every
-              opening. After the first one the chat stays drawn, hidden while another view shows. */}
-          {warm && thread !== null && !onKlaudiaThread ? (
-            <div className={view === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-              <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
-            </div>
-          ) : null}
-          {shown && view === "home" ? <HomeView /> : null}
-          {shown && view === "inbox" ? <KlaudiaInbox /> : null}
-          {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
-          {shown && view === "pulls" ? <PullsView /> : null}
-          {shown && view === "slack" ? <SlackView /> : null}
+              opening. After the first one the chat stays drawn while another view shows: out of
+              sight but at its full size, because a chat without a size loses its place and
+              scrolls down from the first message when it comes back. */}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {warm && thread !== null && !onKlaudiaThread ? (
+              <div
+                inert={view !== "chat"}
+                className={
+                  view === "chat"
+                    ? "flex min-h-0 flex-1 flex-col"
+                    : "pointer-events-none invisible absolute inset-0 flex flex-col"
+                }
+              >
+                <KlaudiaChatPane threadRef={thread} onOpenFull={openFull} />
+              </div>
+            ) : null}
+            {shown && view === "home" ? <HomeView /> : null}
+            {shown && view === "inbox" ? <KlaudiaInbox /> : null}
+            {shown && view === "schedules" ? <KlaudiaSchedules /> : null}
+            {shown && view === "pulls" ? <PullsView /> : null}
+            {shown && view === "slack" ? <SlackView /> : null}
+          </div>
         </SheetPopup>
       </Sheet>
     </>
