@@ -21,7 +21,7 @@ import type { KlaudiaSchedule, KlaudiaScheduleAction, KlaudiaScheduleLog } from 
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
 
-const CONFIRM_MS = 4_000;
+const CONFIRM_MS = 3_000;
 
 function StateBadge({ schedule }: { schedule: KlaudiaSchedule }) {
   if (schedule.state === "running") {
@@ -49,7 +49,7 @@ function ScheduleRow({
   // A run can take two hours and posts in Faiq's name, so it takes a second click.
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer: the second click is only offered for four seconds.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer: the second click is only offered for three seconds.
   useEffect(() => {
     if (!confirming) return;
     const timer = window.setTimeout(() => setConfirming(false), CONFIRM_MS);
