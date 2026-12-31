@@ -7,7 +7,9 @@ import {
   BotIcon,
   CheckIcon,
   ClockIcon,
+  ExternalLinkIcon,
   EyeIcon,
+  GraduationCapIcon,
   LoaderIcon,
   MessageSquareIcon,
   PencilLineIcon,
@@ -43,6 +45,7 @@ const ICONS: Readonly<Record<PullIcon, LucideIcon>> = {
   review: MessageSquareIcon,
   checks: XIcon,
   conflict: SplitIcon,
+  quiz: GraduationCapIcon,
   recheck: EyeIcon,
   waiting: ClockIcon,
   ready: CheckIcon,
@@ -69,7 +72,7 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
   const wake = () => klaudiaAddressStore.wake(key);
   // A nudge is a Slack message and a thread is real work, so either takes a second click.
   const [armed, click] = useSecondClick(() => {
-    if (action === null) return;
+    if (action === null || action.kind === "link") return;
     klaudiaAddressStore.rest(key, now);
     const done =
       action.kind === "nudge"
@@ -78,6 +81,14 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
     void done.then((ok) => (ok ? undefined : wake()), wake);
   });
   if (action === null || (action.kind === "thread" && !onAddress)) return <span />;
+  if (action.kind === "link") {
+    return (
+      <a data-k3-btn="action" href={action.href} target="_blank" rel="noreferrer noopener">
+        <ExternalLinkIcon />
+        {action.label}
+      </a>
+    );
+  }
   // After it acted the button rests, so the same work is not started twice.
   const left = (rests[key] ?? 0) - now;
   return (

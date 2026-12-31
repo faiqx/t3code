@@ -63,6 +63,9 @@ const BODIES: Record<string, unknown> = {
         nudged: { time: ago(200), logins: ["pragusga25"], count: 1 },
       }),
       pull("ready", "manta#1093", "the PDF breaks every page where the Pro editor does", {}),
+      pull("quiz", "clinic-os#11950", "keep the last used printer per room", {
+        quiz: "https://sentinel.nosc.ai/explainers/q1",
+      }),
     ],
   },
   "/api/worktrees": {
@@ -117,9 +120,9 @@ describe("KlaudiaPulls", () => {
     );
 
     // What needs Faiq is shown first: unowned, asked long ago, re-check due, nudged long ago, ready.
-    await expect.element(page.getByRole("tab", { name: "Needs me 5" })).toBeVisible();
+    await expect.element(page.getByRole("tab", { name: "Needs me 6" })).toBeVisible();
     await expect
-      .element(page.getByRole("tab", { name: "Needs me 5" }))
+      .element(page.getByRole("tab", { name: "Needs me 6" }))
       .toHaveAttribute("aria-selected", "true");
     await expect.element(page.getByText("and no thread owns it")).toBeVisible();
     await expect
@@ -127,7 +130,12 @@ describe("KlaudiaPulls", () => {
       .toBeVisible();
     await expect.element(page.getByText("Rama has not looked again")).toBeVisible();
     await expect.element(page.getByText(", Taufik was nudged 3 h 20 min ago")).toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(5);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(6);
+    // An open quiz is his own to do: the row links to where it is taken.
+    await expect.element(page.getByText("Quiz to pass")).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "Take the quiz" }))
+      .toHaveAttribute("href", "https://sentinel.nosc.ai/explainers/q1");
 
     // The first click only arms the button; the second one acts.
     await page.getByRole("button", { name: "Address it: clinic-os#11843" }).click();
@@ -165,7 +173,7 @@ describe("KlaudiaPulls", () => {
     }
 
     // Everything, with the ones a thread already has.
-    await page.getByRole("tab", { name: "All 9" }).click();
+    await page.getByRole("tab", { name: "All 10" }).click();
     await expect.element(page.getByText(", Cherry-Picker was asked 35 min ago")).toBeVisible();
     await expect
       .element(page.getByText(", Restorable HR owns it and is asked after the next check"))
@@ -174,7 +182,7 @@ describe("KlaudiaPulls", () => {
     await expect
       .element(page.getByText("since it was addressed 5 h ago, nudged 20 min ago"))
       .toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(9);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(10);
     expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(5);
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({

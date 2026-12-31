@@ -179,6 +179,7 @@ export type KlaudiaPullGroup =
   | "review"
   | "ci"
   | "conflict"
+  | "quiz"
   | "recheck"
   | "running"
   | "waiting"
@@ -194,6 +195,8 @@ export interface KlaudiaPull {
   readonly since: string;
   /** The people who have reviewed it, by GitHub login. */
   readonly reviewers: readonly string[];
+  /** Where its Sentinel quiz is taken, while Faiq has not passed it. */
+  readonly quiz?: string | null;
   /** The pull request's own branch. */
   readonly branch?: string;
   /** The names of its failing checks. */

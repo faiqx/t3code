@@ -13,6 +13,7 @@ export type PullIcon =
   | "review"
   | "checks"
   | "conflict"
+  | "quiz"
   | "recheck"
   | "waiting"
   | "ready"
@@ -28,7 +29,9 @@ export type PullAction =
       readonly prompt: string;
     }
   /** Sends its requested reviewers the fixed nudge again. */
-  | { readonly kind: "nudge"; readonly label: string; readonly urls: readonly string[] };
+  | { readonly kind: "nudge"; readonly label: string; readonly urls: readonly string[] }
+  /** Opens a page: nothing is sent or started. */
+  | { readonly kind: "link"; readonly label: string; readonly href: string };
 
 export interface PullLine {
   readonly pull: KlaudiaPull;
@@ -163,6 +166,19 @@ export function pullLines(
         return ours(pull, "conflict", "Conflicts with its base branch", "conflict", () =>
           pullPrompts.checks([pull], asOf, now),
         );
+      case "quiz":
+        // Faiq's own: Sentinel asks nobody for a review before the quiz is passed.
+        return {
+          pull,
+          lane: "ours",
+          icon: "quiz",
+          tone: "wait",
+          lead: "Quiz to pass",
+          rest: ", Sentinel asks for a review once it is passed",
+          action: pull.quiz ? { kind: "link", label: "Take the quiz", href: pull.quiz } : null,
+          needsMe: true,
+          age,
+        };
       case "recheck": {
         const who = pull.reviewers;
         const nudged = pull.nudged ?? null;
