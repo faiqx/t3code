@@ -82,11 +82,28 @@ describe("KlaudiaSlack", () => {
       );
     });
     const started: { title: string; prompt: string }[] = [];
+    const told: { thread: string; text: string }[] = [];
+    const thread = (id: string, title: string, minutes: number, archivedAt: string | null) => ({
+      id,
+      title,
+      updatedAt: ago(minutes),
+      archivedAt,
+      deletedAt: null,
+    });
     await using _screen = await render(
       <div className="flex h-dvh flex-col">
         <KlaudiaSlack
           onAddress={(request) => {
             started.push(request);
+            return Promise.resolve(true);
+          }}
+          threads={[
+            thread("t1", "Letter PDF page breaks", 12, null),
+            thread("t2", "Sidebar v2.1 volumes", 3, null),
+            thread("t3", "An archived one", 1, ago(1)),
+          ]}
+          onTell={(to, text) => {
+            told.push({ thread: to.id, text });
             return Promise.resolve(true);
           }}
         />
@@ -95,22 +112,25 @@ describe("KlaudiaSlack", () => {
 
     await expect.element(page.getByRole("tab", { name: "To answer 3" })).toBeVisible();
     await expect.element(page.getByRole("tab", { name: "Dismissed 1" })).toBeVisible();
-    // Oldest first: the message that has waited longest is on top.
+    // Oldest first: the message that has waited longest is on top, and it is the open one.
     const names = [...document.querySelectorAll("[data-k3-slack-head] strong")].map(
       (node) => node.textContent,
     );
     expect(names).toEqual(["Sabine", "Akram", "Lutfi"]);
-    await expect.element(page.getByText("Klaudia is working on this")).toBeVisible();
     await expect
       .element(page.getByText("No open ticket matches. A thread is suggested."))
       .toBeVisible();
+    // The others are one closed row each: no reply box until the row is opened.
+    expect(document.querySelectorAll("textarea")).toHaveLength(1);
+    await expect.element(page.getByText("Working", { exact: true })).toBeVisible();
 
     // The draft is the text in the box: typing changes what is sent, with no edit step.
+    await page.getByRole("button", { name: /^Akram/ }).click();
     const box = page.getByRole("textbox", { name: "Reply to Akram" });
     await expect.element(box).toHaveValue("Hi Akram, Klaudia here. The fix is merged to dev.");
+    expect(document.querySelectorAll("textarea")).toHaveLength(1);
     await box.fill("Hi Akram, Klaudia here. It is on staging by Friday.");
-    const send = page.getByRole("button", { name: "Send" }).nth(1);
-    await send.click();
+    await page.getByRole("button", { name: "Send" }).click();
     expect(calls).toHaveLength(0);
     await page.getByRole("button", { name: "Click again to send" }).click();
     expect(calls).toEqual([
@@ -121,22 +141,33 @@ describe("KlaudiaSlack", () => {
     ]);
 
     // A message that needs real work goes to a new thread, with what was found.
-    await page.getByRole("button", { name: "Follow up in a thread" }).first().click();
-    await page.getByRole("button", { name: "Click again" }).click();
-    expect(started[0]?.title).toBe("Slack: Sabine in #customer-success");
-    expect(started[0]?.prompt).toContain("dictation stops after 20 minutes");
+    await page.getByRole("button", { name: "Follow up in a thread" }).click();
+    await expect.element(page.getByText("An archived one")).not.toBeInTheDocument();
+    await page.getByRole("button", { name: "New thread" }).click();
+    expect(started[0]?.title).toBe("Slack: Akram in DM");
+    expect(started[0]?.prompt).toContain("letter PDF page breaks");
     expect(started[0]?.prompt).toContain("Do not answer the message yourself");
 
+    // Or it is forwarded to a thread that already works on it, found by part of its name.
+    await page.getByRole("button", { name: "Follow up in a thread" }).click();
+    await page.getByRole("textbox", { name: "Find a thread" }).fill("letter");
+    await expect.element(page.getByText("Sidebar v2.1 volumes")).not.toBeInTheDocument();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
+    await page.getByRole("button", { name: /Letter PDF page breaks/ }).click();
+    expect(told[0]?.thread).toBe("t1");
+    expect(told[0]?.text).toContain("forwarded it to this thread");
+    expect(told[0]?.text).toContain("letter PDF page breaks");
 
-    await page.getByRole("button", { name: "Dismiss" }).first().click();
+    await page.getByRole("button", { name: "Dismiss" }).click();
     expect(calls).toHaveLength(1);
     await page.getByRole("button", { name: "Click again to dismiss" }).click();
-    expect(calls[1]).toEqual({ path: "/api/slack/dismiss", body: { id: "C1-1.0" } });
+    expect(calls[1]).toEqual({ path: "/api/slack/dismiss", body: { id: "D1-1.1" } });
 
     await page.getByRole("tab", { name: "Dismissed 1" }).click();
+    await expect.element(page.getByText("A thanks, nothing to answer.")).toBeVisible();
+    await page.getByRole("button", { name: /^Willy/ }).click();
     await expect
       .element(page.getByText(/Klaudia put it aside, it needs no answer\. A thanks/))
       .toBeVisible();

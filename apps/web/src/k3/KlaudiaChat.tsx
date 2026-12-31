@@ -36,6 +36,7 @@ import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/th
 import "./k3.css";
 import avatarUrl from "./klaudia-avatar.jpg";
 import { useAddressNeed } from "./useAddressNeed";
+import { useTellThread } from "./useTellThread";
 import { useAskKontrol } from "./useAskKontrol";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaFloat } from "./KlaudiaFloat";
@@ -208,7 +209,13 @@ function SlackView() {
     threads.find(
       (thread) => thread.environmentId === klaudia?.environmentId && thread.id === klaudia.threadId,
     )?.projectId ?? null;
-  return <KlaudiaSlack onAddress={useAddressNeed(klaudiaProjectId)} />;
+  return (
+    <KlaudiaSlack
+      onAddress={useAddressNeed(klaudiaProjectId)}
+      threads={threads}
+      onTell={useTellThread()}
+    />
+  );
 }
 
 // Always there, whatever is on screen: a pull request's review or failing checks go to the
