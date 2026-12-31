@@ -333,39 +333,6 @@ export function KlaudiaChatHost() {
               <div className="relative">
                 <Button
                   size="icon-sm"
-                  variant={view === "inbox" ? "default" : "ghost"}
-                  aria-label="Inbox"
-                  onClick={() => klaudiaChatStore.show("inbox")}
-                >
-                  <BellIcon />
-                </Button>
-                {unread > 0 ? (
-                  <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
-                    <Badge size="sm" variant="destructive">
-                      {unread > 99 ? "99+" : unread}
-                    </Badge>
-                  </span>
-                ) : null}
-              </div>
-              <Button
-                size="icon-sm"
-                variant={view === "schedules" ? "default" : "ghost"}
-                aria-label="Schedules"
-                onClick={() => klaudiaChatStore.show("schedules")}
-              >
-                <CalendarClockIcon />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant={view === "pulls" ? "default" : "ghost"}
-                aria-label="Pull requests"
-                onClick={() => klaudiaChatStore.show("pulls")}
-              >
-                <PullRequestGlyph.pullRequest />
-              </Button>
-              <div className="relative">
-                <Button
-                  size="icon-sm"
                   variant={view === "slack" ? "default" : "ghost"}
                   aria-label="Slack"
                   onClick={() => klaudiaChatStore.show("slack")}
@@ -376,6 +343,39 @@ export function KlaudiaChatHost() {
                   <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
                     <Badge size="sm" variant="destructive">
                       {slackOpen > 99 ? "99+" : slackOpen}
+                    </Badge>
+                  </span>
+                ) : null}
+              </div>
+              <Button
+                size="icon-sm"
+                variant={view === "pulls" ? "default" : "ghost"}
+                aria-label="Pull requests"
+                onClick={() => klaudiaChatStore.show("pulls")}
+              >
+                <PullRequestGlyph.pullRequest />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant={view === "schedules" ? "default" : "ghost"}
+                aria-label="Schedules"
+                onClick={() => klaudiaChatStore.show("schedules")}
+              >
+                <CalendarClockIcon />
+              </Button>
+              <div className="relative">
+                <Button
+                  size="icon-sm"
+                  variant={view === "inbox" ? "default" : "ghost"}
+                  aria-label="Inbox"
+                  onClick={() => klaudiaChatStore.show("inbox")}
+                >
+                  <BellIcon />
+                </Button>
+                {unread > 0 ? (
+                  <span className="pointer-events-none absolute -top-1 -right-1 flex" aria-hidden>
+                    <Badge size="sm" variant="destructive">
+                      {unread > 99 ? "99+" : unread}
                     </Badge>
                   </span>
                 ) : null}
