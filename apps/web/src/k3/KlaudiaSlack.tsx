@@ -18,6 +18,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/u
 import { toastManager } from "~/components/ui/toast";
 
 import "./k3.css";
+import { SlackText } from "./SlackText";
 import { K3Button } from "./K3Button";
 import { K3Tag, type K3Tone } from "./K3Tag";
 import thinkingUrl from "./klaudia-thinking.png";
@@ -339,9 +340,7 @@ function Detail({ item, now, hand }: { item: KlaudiaMention; now: number; hand: 
           </p>
           <div data-k3-slack-box>
             {item.messages.map((message) => (
-              <p key={message.ts} data-k3-slack-said>
-                {message.text}
-              </p>
+              <SlackText key={message.ts} text={message.text} />
             ))}
           </div>
         </section>
@@ -377,7 +376,7 @@ function Detail({ item, now, hand }: { item: KlaudiaMention; now: number; hand: 
                 {clockTime(item.answered.time, now)}
               </p>
               <div data-k3-slack-box="mine">
-                <p data-k3-slack-said>{item.answered.text}</p>
+                <SlackText text={item.answered.text} />
               </div>
             </>
           ) : null}
