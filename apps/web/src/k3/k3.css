@@ -1361,7 +1361,7 @@ button[data-k3-slot-action]:enabled:hover {
   border-top: 1px solid var(--border);
 }
 
-[data-k3-slack] li:first-child {
+[data-k3-slack] li:first-child:not([data-open]) {
   border-top: 0;
 }
 
