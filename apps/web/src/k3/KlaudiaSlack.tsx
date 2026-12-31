@@ -291,8 +291,10 @@ function Row({
             {item.where}
             {item.thread ? " · thread" : ""} · {clockTime(item.time, now)}
           </small>
-          {firstLine(item.messages[0]?.text ?? "")}
-          {more > 0 ? ` (+${more} more)` : ""}
+          <span data-k3-slack-first>
+            {firstLine(item.messages[0]?.text ?? "")}
+            {more > 0 ? ` (+${more} more)` : ""}
+          </span>
         </span>
         <K3Tag tone={tone}>{tag}</K3Tag>
       </button>
