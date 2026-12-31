@@ -113,7 +113,7 @@ function DismissButton({ item, disabled }: { item: KlaudiaMention; disabled?: bo
   return (
     <K3Button armed={armed} disabled={disabled} onClick={click}>
       <XIcon />
-      {armed ? "Click again to dismiss" : "Dismiss"}
+      {armed ? "Click again" : "Dismiss"}
     </K3Button>
   );
 }
@@ -227,7 +227,7 @@ function Composer({ item, hand, now }: { item: KlaudiaMention; hand: Hand; now: 
         {hand.fresh || hand.tell ? (
           <K3Button pressed={choosing} disabled={busy} onClick={() => setChoosing(!choosing)}>
             <BotIcon />
-            Follow up in a thread
+            Follow up
           </K3Button>
         ) : null}
         <DismissButton item={item} disabled={busy} />
@@ -238,7 +238,7 @@ function Composer({ item, hand, now }: { item: KlaudiaMention; hand: Hand; now: 
           onClick={send}
         >
           <SendIcon />
-          {sending ? "Click again to send" : "Send"}
+          {sending ? "Click again" : "Send"}
         </K3Button>
       </div>
       {choosing ? <ThreadChoice hand={hand} now={now} onPick={pick} /> : null}

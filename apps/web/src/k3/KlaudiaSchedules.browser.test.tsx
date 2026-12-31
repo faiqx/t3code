@@ -99,7 +99,7 @@ describe("KlaudiaSchedules", () => {
     const run = screen.getByRole("button", { name: "Run now" }).first();
     await run.click();
     expect(actions).toEqual([]);
-    await screen.getByRole("button", { name: "Click again to run" }).click();
+    await screen.getByRole("button", { name: "Click again" }).click();
     await expect.poll(() => actions).toEqual(["run klaudia-pr-review.timer"]);
 
     await screen.getByRole("button", { name: "Resume" }).click();

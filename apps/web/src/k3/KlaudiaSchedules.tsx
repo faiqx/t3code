@@ -106,7 +106,7 @@ function ScheduleRow({
             onClick={() => (confirming ? void act("run") : setConfirming(true))}
           >
             <StepForwardIcon />
-            {confirming ? "Click again to run" : "Run now"}
+            {confirming ? "Click again" : "Run now"}
           </K3Button>
           {schedule.state === "paused" ? (
             <K3Button disabled={busy} onClick={() => void act("resume")}>

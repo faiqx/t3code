@@ -132,7 +132,7 @@ describe("KlaudiaSlack", () => {
     await box.fill("Hi Akram, Klaudia here. It is on staging by Friday.");
     await page.getByRole("button", { name: "Send" }).click();
     expect(calls).toHaveLength(0);
-    await page.getByRole("button", { name: "Click again to send" }).click();
+    await page.getByRole("button", { name: "Click again" }).click();
     expect(calls).toEqual([
       {
         path: "/api/slack/send",
@@ -141,7 +141,7 @@ describe("KlaudiaSlack", () => {
     ]);
 
     // A message that needs real work goes to a new thread, with what was found.
-    await page.getByRole("button", { name: "Follow up in a thread" }).click();
+    await page.getByRole("button", { name: "Follow up" }).click();
     await expect.element(page.getByText("An archived one")).not.toBeInTheDocument();
     await page.getByRole("button", { name: "New thread" }).click();
     expect(started[0]?.title).toBe("Slack: Akram in DM");
@@ -149,7 +149,7 @@ describe("KlaudiaSlack", () => {
     expect(started[0]?.prompt).toContain("Do not answer the message yourself");
 
     // Or it is forwarded to a thread that already works on it, found by part of its name.
-    await page.getByRole("button", { name: "Follow up in a thread" }).click();
+    await page.getByRole("button", { name: "Follow up" }).click();
     await expect.element(page.getByText("working now")).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
@@ -163,7 +163,7 @@ describe("KlaudiaSlack", () => {
 
     await page.getByRole("button", { name: "Dismiss" }).click();
     expect(calls).toHaveLength(1);
-    await page.getByRole("button", { name: "Click again to dismiss" }).click();
+    await page.getByRole("button", { name: "Click again" }).click();
     expect(calls[1]).toEqual({ path: "/api/slack/dismiss", body: { id: "D1-1.1" } });
 
     await page.getByRole("tab", { name: "Dismissed 1" }).click();
