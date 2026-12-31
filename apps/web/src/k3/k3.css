@@ -1365,7 +1365,7 @@ button[data-k3-slot-action]:enabled:hover {
   border-top: 0;
 }
 
-/* The open row is a grey card; what was written and the reply are the white boxes on it. */
+/* The open row is a grey card. What was said is a quote on it; the reply is its one white box. */
 [data-k3-slack-item][data-open] {
   margin: 4px 0;
   border: 1px solid color-mix(in srgb, var(--k3-teal) 45%, var(--border));
@@ -1416,10 +1416,21 @@ button[data-k3-slot-action]:enabled:hover {
 }
 
 [data-k3-slack-box] {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 12px;
-  background: var(--background);
+  margin-top: 12px;
+  border-left: 3px solid var(--k3-tone);
+  padding: 3px 0 3px 12px;
+  color: color-mix(in srgb, var(--foreground) 78%, var(--muted-foreground));
+}
+
+[data-k3-slack-box="mine"] {
+  border-left-color: var(--k3-teal);
+}
+
+[data-k3-slack-box="note"] {
+  margin-top: 0;
+  border-left: 0;
+  padding-left: 0;
+  color: var(--muted-foreground);
 }
 
 [data-k3-slack-box] > :last-child {
@@ -1470,9 +1481,8 @@ button[data-k3-slot-action]:enabled:hover {
 
 [data-k3-slack-choice] {
   border-top: 1px solid var(--border);
-  border-radius: 0 0 5px 5px;
   padding: 8px;
-  background: color-mix(in srgb, var(--k3-teal) 5%, transparent);
+  background: color-mix(in srgb, var(--k3-teal) 5%, var(--background));
 }
 
 [data-k3-slack-choice] i {
@@ -1609,14 +1619,20 @@ button[data-k3-slot-action]:enabled:hover {
 }
 
 [data-k3-slack-draft] {
-  border: 1px solid color-mix(in srgb, var(--k3-teal) 55%, var(--border));
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--k3-teal) 60%, var(--border));
   border-radius: 6px;
-  background: var(--background);
+  background: #fff;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent),
+    0 2px 8px color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 [data-k3-slack-draft]:focus-within {
   border-color: var(--k3-teal);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k3-teal) 12%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--k3-teal) 18%, transparent),
+    0 2px 8px color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 [data-k3-slack-draft] textarea {
@@ -1631,6 +1647,7 @@ button[data-k3-slot-action]:enabled:hover {
   color: inherit;
   background: transparent;
   outline: none;
+  cursor: text;
   field-sizing: content;
 }
 
@@ -1641,6 +1658,7 @@ button[data-k3-slot-action]:enabled:hover {
   gap: 4px;
   border-top: 1px solid var(--border);
   padding: 6px 7px;
+  background: color-mix(in srgb, var(--muted-foreground) 9%, var(--background));
 }
 
 [data-k3-slack-bar] [data-k3-btn="primary"] {

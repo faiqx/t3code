@@ -368,7 +368,7 @@ function Card({
                     {item.answered.by === "k3" ? "Sent from here" : "Answered in Slack"} at{" "}
                     {clockTime(item.answered.time, now)}
                   </p>
-                  <div data-k3-slack-box>
+                  <div data-k3-slack-box="mine">
                     <p data-k3-slack-said>{item.answered.text}</p>
                   </div>
                 </>
@@ -376,7 +376,7 @@ function Card({
               {item.state === "dismissed" ? (
                 <>
                   <p data-k3-slack-label>{item.auto ? "Put aside by Klaudia" : "Dismissed"}</p>
-                  <div data-k3-slack-box>
+                  <div data-k3-slack-box="note">
                     <p data-k3-slack-said>
                       {item.auto
                         ? `Klaudia put it aside, it needs no answer. ${item.found ?? ""}`
