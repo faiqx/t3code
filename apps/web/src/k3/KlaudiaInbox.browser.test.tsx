@@ -140,7 +140,6 @@ describe("KlaudiaInbox", () => {
     await expect
       .element(screen.getByRole("link", { name: "clinic-os#11808" }))
       .toHaveAttribute("href", "https://github.com/noscai/clinic-os/pull/11808");
-    await screen.getByRole("button", { name: "Inbox" }).click();
 
     await screen.getByRole("button", { name: "On-call", exact: true }).click();
     await expect.element(screen.getByText("19:00 run: 9 approved")).not.toBeInTheDocument();

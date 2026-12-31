@@ -1,15 +1,13 @@
 /* oxlint-disable t3code/no-untranslated-copy -- K3 is English only. */
 // K3: Klaudia's inbox, shown in her overlay. Everything her automation reported (review runs,
 // bug clock steps, the open pull requests report, on-call reminders), newest first, by day:
-// one line each, and a row opens the whole message.
+// one line each on top, and the picked one in full below, half the height each.
 import {
-  ArrowLeftIcon,
   BellOffIcon,
   BellRingIcon,
   BotIcon,
   BugIcon,
   CheckCheckIcon,
-  ChevronRightIcon,
   ListChecksIcon,
   type LucideIcon,
   MailIcon,
@@ -101,12 +99,15 @@ function Line({ line }: { line: KlaudiaNotificationLine }) {
 function Row({
   item,
   selected,
+  shown,
   onSelect,
   onOpen,
   onDelete,
 }: {
   item: KlaudiaNotification;
   selected: boolean;
+  /** It is the one shown below the list. */
+  shown: boolean;
   onSelect: (selected: boolean) => void;
   onOpen: () => void;
   onDelete: () => void;
@@ -121,6 +122,8 @@ function Row({
       <button
         type="button"
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent cursor-pointer"
+        data-k3-inbox-row
+        aria-pressed={shown}
         onClick={onOpen}
       >
         <span
@@ -141,7 +144,6 @@ function Row({
           {item.summary}
         </span>
         {item.unread ? <span className="sr-only">New</span> : null}
-        <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
       <K3Button
         kind="icon"
@@ -157,31 +159,29 @@ function Row({
   );
 }
 
-/** One notification in full: the page a row opens. */
+/** One notification in full, below the list; a long one scrolls inside its half. */
 function Detail({
   item,
   now,
-  onBack,
   onDelete,
 }: {
   item: KlaudiaNotification;
   now: number;
-  onBack: () => void;
   onDelete: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
+    <section
+      data-k3-inbox-detail
+      aria-label="The picked notification"
+      className="flex min-h-0 flex-1 basis-0 flex-col gap-3 overflow-y-auto rounded-lg border p-3"
+    >
       <div className="flex items-center gap-2">
-        <K3Button onClick={onBack}>
-          <ArrowLeftIcon />
-          Inbox
-        </K3Button>
         <Source item={item} />
         <span className="text-xs text-muted-foreground">
           {dayLabel(item.time, now)}, {clockTime(item.time, new Date(item.time).getTime())}
         </span>
         <div className="flex-1" />
-        <K3Button danger onClick={onDelete}>
+        <K3Button danger aria-label="Delete this notification" onClick={onDelete}>
           <Trash2Icon />
           Delete
         </K3Button>
@@ -199,7 +199,7 @@ function Detail({
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -304,21 +304,6 @@ export function KlaudiaInbox() {
     </AlertDialog>
   );
 
-  const open = notifications.find((item) => item.id === openId);
-  if (open) {
-    return (
-      <>
-        <Detail
-          item={open}
-          now={now}
-          onBack={() => setOpenId(null)}
-          onDelete={() => setDeleteId(open.id)}
-        />
-        {confirm}
-      </>
-    );
-  }
-
   const sources = [...new Map(notifications.map((item) => [item.source, item.sourceLabel]))];
   // The open pull requests report is a picture of now, sent every three hours: among
   // everything only the newest one says anything. Its own filter still lists them all.
@@ -336,6 +321,9 @@ export function KlaudiaInbox() {
     else days.push({ label, items: [item] });
   }
 
+  // One is always shown below the list: the picked one, else the newest. Showing it does not
+  // read it; picking its row does.
+  const open = shown.find((item) => item.id === openId) ?? shown[0];
   const shownIds = shown.map((item) => item.id);
   const shownPicked = shownIds.filter((id) => picked.has(id)).length;
   const bulk = (action: "read" | "unread") => {
@@ -344,7 +332,7 @@ export function KlaudiaInbox() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 pt-2 pb-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 px-7 pt-2 pb-6">
       {/* One bar of fixed height: the filters, or, once rows are selected, what to do with them. */}
       <div
         className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg pr-2"
@@ -420,31 +408,39 @@ export function KlaudiaInbox() {
           </EmptyHeader>
         </Empty>
       ) : null}
-      {days.map((day) => (
-        <section key={day.label} className="flex flex-col gap-1">
-          <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
-          <ul className="flex flex-col">
-            {day.items.map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                selected={picked.has(item.id)}
-                onSelect={(on) => {
-                  const next = new Set(picked);
-                  if (on) next.add(item.id);
-                  else next.delete(item.id);
-                  setPicked(next);
-                }}
-                onOpen={() => {
-                  setOpenId(item.id);
-                  void klaudiaInboxStore.mark(item.id, false);
-                }}
-                onDelete={() => setDeleteId(item.id)}
-              />
+      {open ? (
+        <>
+          <div className="flex min-h-0 flex-1 basis-0 flex-col gap-2 overflow-y-auto rounded-lg border py-2">
+            {days.map((day) => (
+              <section key={day.label} className="flex flex-col gap-1">
+                <h3 className="px-2 text-xs font-medium text-muted-foreground">{day.label}</h3>
+                <ul className="flex flex-col">
+                  {day.items.map((item) => (
+                    <Row
+                      key={item.id}
+                      item={item}
+                      selected={picked.has(item.id)}
+                      shown={item.id === open?.id}
+                      onSelect={(on) => {
+                        const next = new Set(picked);
+                        if (on) next.add(item.id);
+                        else next.delete(item.id);
+                        setPicked(next);
+                      }}
+                      onOpen={() => {
+                        setOpenId(item.id);
+                        void klaudiaInboxStore.mark(item.id, false);
+                      }}
+                      onDelete={() => setDeleteId(item.id)}
+                    />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
-        </section>
-      ))}
+          </div>
+          <Detail key={open.id} item={open} now={now} onDelete={() => setDeleteId(open.id)} />
+        </>
+      ) : null}
       {confirm}
       {confirmMany}
     </div>

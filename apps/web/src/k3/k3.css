@@ -1919,3 +1919,15 @@ a[data-k3-btn]:hover,
   height: 12px;
   flex: none;
 }
+
+/* K3: the inbox, laid out like the Slack pane: the row shown below is marked in the list,
+   and the notification in full sits on a grey card. */
+[data-k3-inbox-row][aria-pressed="true"] {
+  background: color-mix(in srgb, #0891a6 10%, transparent);
+  box-shadow: inset 3px 0 0 #0891a6;
+}
+
+[data-k3-inbox-detail] {
+  border-color: color-mix(in srgb, #0891a6 45%, var(--border));
+  background: color-mix(in srgb, var(--muted-foreground) 8%, var(--background));
+}
