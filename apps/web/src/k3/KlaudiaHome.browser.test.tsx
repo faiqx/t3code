@@ -407,7 +407,7 @@ describe("KlaudiaHome", () => {
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
-    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(5);
+    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(6);
     const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
     // A thread is real work, so the first click only arms the button.
     await degraded.click();
@@ -445,6 +445,9 @@ describe("KlaudiaHome", () => {
       .toBeVisible();
 
     await expect.element(needs.getByText("Could cost an agreement point")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Address it: Could cost an agreement point" }))
+      .toBeVisible();
     await expect.element(needs.getByText("Tasks pointed: 869bc8n4v")).toBeVisible();
     const month = screen.getByRole("region", { name: "This month" });
     await expect.element(month.getByText("Jan 2027 · Sprint 20 · 17:49")).toBeVisible();

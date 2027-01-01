@@ -9,6 +9,7 @@ import type {
   KlaudiaPull,
   KlaudiaPullGroup,
   KlaudiaPulls,
+  KlaudiaRisk,
   KlaudiaSchedule,
   KlaudiaWorktree,
   KlaudiaWorktrees,
@@ -250,6 +251,19 @@ const failing = (pull: KlaudiaPull) =>
  * What a new thread is told about pull requests in one state. The dashboard's alerts send them
  * for all of a state's pull requests, the pull requests view for the one in its row.
  */
+/** What a new thread is asked about the things that could cost an agreement point. */
+export const riskPrompt = (risks: readonly KlaudiaRisk[]) =>
+  [
+    "These items could cost me a KPI agreement point:",
+    ...risks.map((risk) => `- ${risk.url} (${risk.rule}): ${risk.text}`),
+    "For each one, fix what you can without changing anyone else's work, and read every change back.",
+    "- A ticket at work with no Sprint Points: set them from its Archon design's effort, or from its scope when there is no design. For a parent, use the sum of its subtasks. Skip a ticket our work did not do, and tell me whose it is.",
+    "- A pull request with no ticket in its title: add [CU-<id>] to the title when its ticket is clear from the branch, body or thread. Otherwise tell me.",
+    "- A pull request with no explainer: hand it to the thread that owns it to run /klaudia-ship, or run it yourself when no thread owns it.",
+    "- A ticket with several assignees, a pull request based on another branch, an open quiz, or a missing person's approval: change nothing. Tell me in one line each what I have to do.",
+    "End with one line per item: fixed, or what is needed from me.",
+  ].join("\n");
+
 export const pullPrompts = {
   ready: (list: readonly KlaudiaPull[], asOf: string) =>
     `The open pull requests check of ${asOf} lists these as approved and ready to merge: ${list.map((pull) => pull.ref).join(", ")}. Check each one as it stands now against klaudia-atlas § Merging (approval still valid, checks green, quiz passed where there is one, nothing it waits for) and merge every one that section allows. Nudge nobody: if one can no longer be merged, tell me what blocks it. Tell me what you merged and what blocks the rest.`,
@@ -471,6 +485,7 @@ export function homeNeeds(input: {
         title: "Could cost an agreement point",
         detail: `${first.rule}: ${riskName(first)}${risks.length > 1 ? ` and ${risks.length - 1} more` : ""}`,
         target,
+        address: riskPrompt(risks),
       });
     }
   }
