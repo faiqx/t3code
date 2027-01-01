@@ -202,6 +202,10 @@ function RiskAction({
 }
 
 const cost = (value: number) => `−${value.toFixed(2)}`;
+const points = (value: number) => `−${Number(value.toFixed(2))} SP`;
+/** What a row is worth: points of the rules score, or Sprint Points of output. */
+const worth = (risk: KlaudiaRisk) =>
+  risk.cost ? cost(risk.cost) : risk.points ? points(risk.points) : "";
 
 /** The agreements half: what could cost a point, by agreement, with what each is worth. */
 function Risks({
@@ -218,6 +222,7 @@ function Risks({
   const rule = chosen !== null && rules.includes(chosen) ? chosen : null;
   const shown = rule === null ? risks : risks.filter((risk) => risk.rule === rule);
   const total = risks.reduce((sum, risk) => sum + (risk.cost ?? 0), 0);
+  const output = risks.reduce((sum, risk) => sum + (risk.points ?? 0), 0);
   return (
     <section data-k3-pull-pane aria-label="Agreements">
       <header>
@@ -243,9 +248,14 @@ function Risks({
             </button>
           ))}
         </div>
-        {total > 0 ? (
+        {total > 0 || output > 0 ? (
           <span data-k3-pull-head data-k3-risk-total>
-            At risk <b>{cost(total)}</b>
+            At risk{" "}
+            <b>
+              {[total > 0 ? `${cost(total)} rules` : "", output > 0 ? points(output) : ""]
+                .filter(Boolean)
+                .join(" · ")}
+            </b>
           </span>
         ) : null}
       </header>
@@ -269,7 +279,7 @@ function Risks({
                 {risk.kind === "ticket" ? <small>{risk.ref}</small> : null}
               </span>
               <RiskAction risk={risk} now={now} onAddress={onAddress} />
-              <span data-k3-risk-cost>{risk.cost ? cost(risk.cost) : ""}</span>
+              <span data-k3-risk-cost>{worth(risk)}</span>
             </li>
           ))}
         </ul>

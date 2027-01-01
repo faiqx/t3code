@@ -1511,7 +1511,7 @@ button[data-k3-slot-action]:enabled:hover {
 }
 
 [data-k3-pull]:has([data-k3-risk-cost]) {
-  grid-template-columns: 26px 172px minmax(0, 1fr) auto 44px;
+  grid-template-columns: 26px 172px minmax(0, 1fr) auto 64px;
 }
 
 [data-k3-risk-cost] {

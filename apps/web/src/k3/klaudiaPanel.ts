@@ -254,6 +254,8 @@ export interface KlaudiaRisk {
   readonly text: string;
   /** Points of the rules score one more miss on this agreement takes; null when not counted. */
   readonly cost?: number | null;
+  /** Sprint Points of output that go to the other assignees; null when it has none yet. */
+  readonly points?: number | null;
 }
 
 /** What a risk is called in one word or two: the pull request's name, or the ticket's id. */

@@ -50,6 +50,14 @@ const BODIES: Record<string, unknown> = {
         text: "at work with no Sprint Points",
         cost: 0.12,
       },
+      {
+        kind: "ticket",
+        ref: "RV-G-2",
+        url: "https://app.clickup.com/t/1amx919un9b",
+        rule: "Output",
+        text: "2 assignees share its points evenly",
+        points: 2.5,
+      },
     ],
     pulls: [
       pull("review", "clinic-os#11843", "Pro letter PDF keeps every part", { since: ago(1500) }),
@@ -147,7 +155,7 @@ describe("KlaudiaPulls", () => {
       .toBeVisible();
     await expect.element(page.getByText("Rama has not looked again")).toBeVisible();
     await expect.element(page.getByText(", Taufik was nudged 3 h 20 min ago")).toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(8);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(9);
     // An open quiz is his own to do: the row links to where it is taken.
     await expect.element(page.getByText("Quiz to pass")).toBeVisible();
     await expect
@@ -191,6 +199,8 @@ describe("KlaudiaPulls", () => {
       .toBeVisible();
     await expect.element(risks.getByRole("link", { name: "869bc8n4v" })).toBeVisible();
     await expect.element(risks.getByText("−0.12").first()).toBeVisible();
+    await expect.element(risks.getByText("−2.5 SP").first()).toBeVisible();
+    await expect.element(risks.getByText("−0.12 rules · −2.5 SP")).toBeVisible();
     await expect
       .element(risks.getByRole("button", { name: "Address the risk: 869bc8n4v" }))
       .toBeVisible();
@@ -209,8 +219,8 @@ describe("KlaudiaPulls", () => {
     await expect
       .element(page.getByText("since it was addressed 5 h ago, nudged 20 min ago"))
       .toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(12);
-    expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(7);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(13);
+    expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(8);
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({
         path: import.meta.env.VITE_K3_SCREENSHOT.replace(".png", "-all.png"),
