@@ -444,9 +444,9 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("button", { name: "Nudge: Waiting for a re-check" }))
       .toBeVisible();
 
-    await expect.element(needs.getByText("Could cost an agreement point")).toBeVisible();
+    await expect.element(needs.getByText("Agreement points at risk")).toBeVisible();
     await expect
-      .element(screen.getByRole("button", { name: "Address it: Could cost an agreement point" }))
+      .element(screen.getByRole("button", { name: "Address it: Agreement points at risk" }))
       .toBeVisible();
     await expect.element(needs.getByText("Tasks pointed: 869bc8n4v")).toBeVisible();
     const month = screen.getByRole("region", { name: "This month" });

@@ -328,6 +328,11 @@
   background: linear-gradient(135deg, #0891a6, #5b6bf0);
 }
 
+[data-k3-mark] svg {
+  width: 15px;
+  height: 15px;
+}
+
 [data-k3-mark="hot"] {
   background: linear-gradient(135deg, #f59e0b, #db2777);
 }

@@ -184,7 +184,7 @@ describe("KlaudiaPulls", () => {
     ]);
     expect(started).toHaveLength(1);
 
-    const risks = page.getByRole("region", { name: "Could cost an agreement point" });
+    const risks = page.getByRole("region", { name: "Agreement points at risk" });
     await expect
       .element(risks.getByText(": no ticket in the title or the branch name"))
       .toBeVisible();

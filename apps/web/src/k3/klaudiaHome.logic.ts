@@ -165,7 +165,7 @@ export function homeSessions<T extends HomeThread>(
 
 export interface HomeNeed {
   readonly key: string;
-  /** The short mark in the tile: a count, time left, or "!". */
+  /** The short mark in the tile: a count, time left, or an icon by name (alarm, siren, disk). */
   readonly mark: string;
   readonly hot: boolean;
   readonly title: string;
@@ -328,7 +328,7 @@ export function homeNeeds(input: {
     const minutes = Math.round((due - now) / 60_000);
     needs.push({
       key: "bug",
-      mark: minutes <= 0 ? "!" : minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`,
+      mark: minutes <= 0 ? "alarm" : minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`,
       hot: true,
       title: minutes <= 0 ? `Bug deadline passed at ${hm(due)}` : `Bug deadline at ${hm(due)}`,
       detail: "No pick pull request open yet",
@@ -346,7 +346,7 @@ export function homeNeeds(input: {
   if (onCall) {
     needs.push({
       key: "on-call",
-      mark: "!",
+      mark: "siren",
       hot: true,
       title: "You are on call today",
       detail: /no on-call summary is posted yet/i.test(flat(onCall))
@@ -482,7 +482,7 @@ export function homeNeeds(input: {
         key: "risk",
         mark: String(risks.length),
         hot: false,
-        title: "Could cost an agreement point",
+        title: "Agreement points at risk",
         detail: `${first.rule}: ${riskName(first)}${risks.length > 1 ? ` and ${risks.length - 1} more` : ""}`,
         target,
         address: riskPrompt(risks),
@@ -528,7 +528,7 @@ export function homeNeeds(input: {
     if (worktrees.disk_free_gb !== null && worktrees.disk_free_gb < worktrees.min_free_gb) {
       needs.push({
         key: "disk",
-        mark: "!",
+        mark: "disk",
         hot: true,
         title: `Only ${worktrees.disk_free_gb} GB of disk is free`,
         detail: `A new worktree needs ${worktrees.min_free_gb} GB`,

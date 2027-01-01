@@ -2,7 +2,15 @@
 // K3: the kontrol dashboard, the overlay's first page: what needs Faiq, the sessions at work,
 // the automation and the worktree slots, with Klaudia's face following how things stand.
 // It only reads; every row leads to the thread or the view that holds the thing itself.
-import { BellRingIcon, BotIcon, TimerIcon } from "lucide-react";
+import {
+  AlarmClockIcon,
+  BellRingIcon,
+  BotIcon,
+  HardDriveIcon,
+  SirenIcon,
+  TimerIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
@@ -34,6 +42,13 @@ import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 import { toastManager } from "~/components/ui/toast";
 
 import "./k3.css";
+
+/** The tiles whose mark is a picture: a passed deadline, on-call, a full disk. */
+const MARK_ICONS: Readonly<Record<string, LucideIcon>> = {
+  alarm: AlarmClockIcon,
+  siren: SirenIcon,
+  disk: HardDriveIcon,
+};
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const two = (value: number) => String(value).padStart(2, "0");
@@ -116,10 +131,11 @@ export function Need({
   });
   // After a click the button rests, so the same work is not started twice.
   const left = (rests[need.key] ?? 0) - now;
+  const Mark = MARK_ICONS[need.mark];
   return (
     <li data-k3-need-row>
       <button type="button" data-k3-need onClick={onGo}>
-        <span data-k3-mark={need.hot ? "hot" : "calm"}>{need.mark}</span>
+        <span data-k3-mark={need.hot ? "hot" : "calm"}>{Mark ? <Mark /> : need.mark}</span>
         <span className="flex min-w-0 flex-1 flex-col text-left">
           <strong className="truncate">{need.title}</strong>
           <small className="truncate">{need.detail}</small>

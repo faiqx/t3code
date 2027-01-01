@@ -14,8 +14,11 @@ import {
   MessageSquareIcon,
   PencilLineIcon,
   SplitIcon,
+  CoinsIcon,
+  GitBranchIcon,
+  TicketIcon,
   TimerIcon,
-  TriangleAlertIcon,
+  UserCheckIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -135,18 +138,32 @@ function Line({ line, now, onAddress }: { line: PullLine; now: number; onAddress
   );
 }
 
+/** One picture per agreement, so a row says which one it is before it is read. */
+const RISK_ICONS: Readonly<Record<string, LucideIcon>> = {
+  "Tasks pointed": CoinsIcon,
+  "Quiz before merge": GraduationCapIcon,
+  "Ticket in the PR": TicketIcon,
+  "Reviewed by a person": UserCheckIcon,
+  Output: GitBranchIcon,
+};
+
+function RiskIcon({ rule }: { rule: string }) {
+  const Icon = RISK_ICONS[rule] ?? CoinsIcon;
+  return <Icon />;
+}
+
 /** What could cost an agreement point, in the rows' own shape: the agreement, then why. */
 function Risks({ risks }: { risks: readonly KlaudiaRisk[] }) {
   return (
-    <section aria-label="Could cost an agreement point">
+    <section aria-label="Agreement points at risk">
       <h3 data-k3-pull-head>
-        Could cost an agreement point <b>{risks.length}</b>
+        Agreement points at risk <b>{risks.length}</b>
       </h3>
       <ul>
         {risks.map((risk) => (
           <li key={`${risk.url} ${risk.rule} ${risk.text}`} data-k3-pull data-tone="wait">
             <span data-k3-pull-icon>
-              <TriangleAlertIcon />
+              <RiskIcon rule={risk.rule} />
             </span>
             <a data-k3-ref href={risk.url} target="_blank" rel="noreferrer noopener">
               {riskName(risk)}
