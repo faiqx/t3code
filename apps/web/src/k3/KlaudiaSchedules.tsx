@@ -132,9 +132,11 @@ function ScheduleRow({
 function ScheduleLog({
   schedule,
   log,
+  error,
 }: {
   schedule: KlaudiaSchedule;
   log: KlaudiaScheduleLog | null;
+  error: string | null;
 }) {
   const end = useRef<HTMLDivElement>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a DOM node: the scroll position follows the newest log line.
@@ -155,7 +157,11 @@ function ScheduleLog({
           className="font-mono text-xs leading-5 whitespace-pre-wrap text-muted-foreground"
           dir="ltr"
         >
-          {log ? log.lines.join("\n") || "This schedule has written no log yet." : ""}
+          {error
+            ? `This log could not be read: ${error}`
+            : log
+              ? log.lines.join("\n") || "This schedule has written no log yet."
+              : ""}
         </pre>
         <div ref={end} />
       </div>
@@ -188,11 +194,22 @@ export function KlaudiaSchedules() {
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>The Klaudia service is not answering</EmptyTitle>
-          <EmptyDescription>
-            Start it with <code dir="ltr">systemctl --user start klaudia-panel.service</code>. This
-            retries every 10 seconds. ({state.message})
-          </EmptyDescription>
+          <EmptyTitle>
+            {state.answered
+              ? "The Klaudia service answered with an error"
+              : "The Klaudia service is not answering"}
+          </EmptyTitle>
+          {state.answered ? (
+            <EmptyDescription>
+              It is running, but it could not list the schedules: {state.message}. This retries
+              every 10 seconds.
+            </EmptyDescription>
+          ) : (
+            <EmptyDescription>
+              Start it with <code dir="ltr">systemctl --user start klaudia-panel.service</code>.
+              This retries every 10 seconds. ({state.message})
+            </EmptyDescription>
+          )}
         </EmptyHeader>
       </Empty>
     );
@@ -225,7 +242,7 @@ export function KlaudiaSchedules() {
           </TableBody>
         </Table>
       </div>
-      {shown ? <ScheduleLog schedule={shown} log={state.log} /> : null}
+      {shown ? <ScheduleLog schedule={shown} log={state.log} error={state.logError} /> : null}
     </div>
   );
 }

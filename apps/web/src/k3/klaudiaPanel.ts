@@ -22,11 +22,18 @@ export interface KlaudiaScheduleLog {
   readonly lines: readonly string[];
 }
 
+/** The service is running and answered, but with an error: starting it would change nothing. */
+export const panelAnswered = (error: unknown) =>
+  error instanceof Error && (error as { answered?: boolean }).answered === true;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${PANEL_URL}${path}`, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `The Klaudia service answered ${response.status}.`);
+    throw Object.assign(
+      new Error(body?.error ?? `The Klaudia service answered ${response.status}.`),
+      { answered: true },
+    );
   }
   return (await response.json()) as T;
 }
