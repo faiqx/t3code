@@ -252,6 +252,8 @@ export interface KlaudiaRisk {
   readonly url: string;
   readonly rule: string;
   readonly text: string;
+  /** Points of the rules score one more miss on this agreement takes; null when not counted. */
+  readonly cost?: number | null;
 }
 
 /** What a risk is called in one word or two: the pull request's name, or the ticket's id. */

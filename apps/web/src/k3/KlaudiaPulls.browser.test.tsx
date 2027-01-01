@@ -48,6 +48,7 @@ const BODIES: Record<string, unknown> = {
         url: "https://app.clickup.com/t/869bc8n4v",
         rule: "Tasks pointed",
         text: "at work with no Sprint Points",
+        cost: 0.12,
       },
     ],
     pulls: [
@@ -184,11 +185,16 @@ describe("KlaudiaPulls", () => {
     ]);
     expect(started).toHaveLength(1);
 
-    const risks = page.getByRole("region", { name: "Agreement points at risk" });
+    const risks = page.getByRole("region", { name: "Agreements" });
     await expect
       .element(risks.getByText(": no ticket in the title or the branch name"))
       .toBeVisible();
     await expect.element(risks.getByRole("link", { name: "869bc8n4v" })).toBeVisible();
+    await expect.element(risks.getByText("−0.12").first()).toBeVisible();
+    await expect
+      .element(risks.getByRole("button", { name: "Address the risk: 869bc8n4v" }))
+      .toBeVisible();
+    await expect.element(risks.getByRole("tab", { name: "Tasks pointed 1" })).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
@@ -204,7 +210,7 @@ describe("KlaudiaPulls", () => {
       .element(page.getByText("since it was addressed 5 h ago, nudged 20 min ago"))
       .toBeVisible();
     expect(document.querySelectorAll("[data-k3-pull]").length).toBe(12);
-    expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(5);
+    expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(7);
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({
         path: import.meta.env.VITE_K3_SCREENSHOT.replace(".png", "-all.png"),

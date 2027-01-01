@@ -7,13 +7,13 @@ import {
   BellIcon,
   CalendarClockIcon,
   ChevronDownIcon,
+  ListChecksIcon,
   MessageCircleIcon,
   PinIcon,
   SlackIcon,
 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 
@@ -218,10 +218,10 @@ export function KlaudiaFloat<T extends HomeThread>({
           <Button
             size="icon-sm"
             variant="outline"
-            aria-label="Pull requests"
+            aria-label="Pull requests and agreements"
             onClick={() => show("pulls")}
           >
-            <PullRequestGlyph.pullRequest />
+            <ListChecksIcon />
           </Button>
           <Button
             size="icon-sm"

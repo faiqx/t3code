@@ -10,6 +10,7 @@ import {
   BellIcon,
   CalendarClockIcon,
   ExternalLinkIcon,
+  ListChecksIcon,
   MessageCircleIcon,
   PinOffIcon,
   SlackIcon,
@@ -18,7 +19,6 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import ChatView from "~/components/ChatView";
 import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { PoppedOutThreadState } from "~/components/ThreadPopoutHost";
 import { useOpenThreadFamily } from "~/components/ThreadRouteView";
 import { Badge } from "~/components/ui/badge";
@@ -350,10 +350,10 @@ export function KlaudiaChatHost() {
               <Button
                 size="icon-sm"
                 variant={view === "pulls" ? "default" : "ghost"}
-                aria-label="Pull requests"
+                aria-label="Pull requests and agreements"
                 onClick={() => klaudiaChatStore.show("pulls")}
               >
-                <PullRequestGlyph.pullRequest />
+                <ListChecksIcon />
               </Button>
               <Button
                 size="icon-sm"

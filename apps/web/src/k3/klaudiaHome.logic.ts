@@ -254,7 +254,9 @@ const failing = (pull: KlaudiaPull) =>
 /** What a new thread is asked about the things that could cost an agreement point. */
 export const riskPrompt = (risks: readonly KlaudiaRisk[]) =>
   [
-    "These items could cost me a KPI agreement point:",
+    risks.length === 1
+      ? "This item could cost me a KPI agreement point:"
+      : "These items could cost me a KPI agreement point:",
     ...risks.map((risk) => `- ${risk.url} (${risk.rule}): ${risk.text}`),
     "For each one, fix what you can without changing anyone else's work, and read every change back.",
     "- A ticket at work with no Sprint Points: set them from its Archon design's effort, or from its scope when there is no design. For a parent, use the sum of its subtasks. Skip a ticket our work did not do, and tell me whose it is.",

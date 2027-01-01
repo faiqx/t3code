@@ -31,6 +31,7 @@ import { K3Button } from "./K3Button";
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { sendNudge } from "./KlaudiaHome";
 import { riskName, type KlaudiaRisk } from "./klaudiaPanel";
+import { riskPrompt, withFeedback } from "./klaudiaHome.logic";
 import type { PullThread } from "./klaudiaPullDispatch";
 import {
   inTab,
@@ -62,7 +63,9 @@ const ICONS: Readonly<Record<PullIcon, LucideIcon>> = {
 export function useKlaudiaPullsSummary() {
   const { data } = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
   if (!data?.report || !data.time) return "No list yet";
-  return `${data.report.title} · as of ${clockTime(data.time, Date.parse(data.time))}`;
+  const risks = data.risks?.length ?? 0;
+  const risk = risks === 0 ? "" : ` · ${risks} agreement ${risks === 1 ? "risk" : "risks"}`;
+  return `${data.report.title}${risk} · as of ${clockTime(data.time, Date.parse(data.time))}`;
 }
 
 type OnAddress = ((request: AddressRequest) => Promise<boolean>) | undefined;
@@ -152,32 +155,125 @@ function RiskIcon({ rule }: { rule: string }) {
   return <Icon />;
 }
 
-/** What could cost an agreement point, in the rows' own shape: the agreement, then why. */
-function Risks({ risks }: { risks: readonly KlaudiaRisk[] }) {
+/** Starts a thread on one flagged item, on a second click, and rests afterwards. */
+function RiskAction({
+  risk,
+  now,
+  onAddress,
+}: {
+  risk: KlaudiaRisk;
+  now: number;
+  onAddress: OnAddress;
+}) {
+  const rests = useSyncExternalStore(
+    klaudiaAddressStore.subscribe,
+    klaudiaAddressStore.getSnapshot,
+  );
+  const key = `risk:${risk.url} ${risk.rule}`;
+  const wake = () => klaudiaAddressStore.wake(key);
+  const [armed, click] = useSecondClick(() => {
+    klaudiaAddressStore.rest(key, now);
+    const done =
+      onAddress?.({
+        title: `Agreement point: ${riskName(risk)}`,
+        prompt: withFeedback(riskPrompt([risk])),
+      }) ?? Promise.resolve(false);
+    void done.then((ok) => (ok ? undefined : wake()), wake);
+  });
+  if (!onAddress) return <span />;
+  const left = (rests[key] ?? 0) - now;
   return (
-    <section aria-label="Agreement points at risk">
-      <h3 data-k3-pull-head>
-        Agreement points at risk <b>{risks.length}</b>
-      </h3>
-      <ul>
-        {risks.map((risk) => (
-          <li key={`${risk.url} ${risk.rule} ${risk.text}`} data-k3-pull data-tone="wait">
-            <span data-k3-pull-icon>
-              <RiskIcon rule={risk.rule} />
-            </span>
-            <a data-k3-ref href={risk.url} target="_blank" rel="noreferrer noopener">
-              {riskName(risk)}
-            </a>
-            <span data-k3-pull-text className="flex min-w-0 flex-col">
-              <span>
-                <strong>{risk.rule}</strong>
-                <span>: {risk.text}</span>
+    <K3Button
+      kind="action"
+      data-k3-address
+      armed={armed}
+      aria-label={`Address the risk: ${riskName(risk)}`}
+      disabled={left > 0}
+      onClick={click}
+    >
+      {left > 0 ? <TimerIcon /> : <BotIcon />}
+      {left > 0
+        ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
+        : armed
+          ? "Click again"
+          : "Address it"}
+    </K3Button>
+  );
+}
+
+const cost = (value: number) => `−${value.toFixed(2)}`;
+
+/** The agreements half: what could cost a point, by agreement, with what each is worth. */
+function Risks({
+  risks,
+  now,
+  onAddress,
+}: {
+  risks: readonly KlaudiaRisk[];
+  now: number;
+  onAddress: OnAddress;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const rules = [...new Set(risks.map((risk) => risk.rule))];
+  const rule = chosen !== null && rules.includes(chosen) ? chosen : null;
+  const shown = rule === null ? risks : risks.filter((risk) => risk.rule === rule);
+  const total = risks.reduce((sum, risk) => sum + (risk.cost ?? 0), 0);
+  return (
+    <section data-k3-pull-pane aria-label="Agreements">
+      <header>
+        <h3 data-k3-pull-head>Agreements</h3>
+        <div data-k3-pull-tabs role="tablist" aria-label="Agreements">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rule === null}
+            onClick={() => setChosen(null)}
+          >
+            All <b>{risks.length}</b>
+          </button>
+          {rules.map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={rule === name}
+              onClick={() => setChosen(name)}
+            >
+              {name} <b>{risks.filter((risk) => risk.rule === name).length}</b>
+            </button>
+          ))}
+        </div>
+        {total > 0 ? (
+          <span data-k3-pull-head data-k3-risk-total>
+            At risk <b>{cost(total)}</b>
+          </span>
+        ) : null}
+      </header>
+      {shown.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing could cost an agreement point.</p>
+      ) : (
+        <ul>
+          {shown.map((risk) => (
+            <li key={`${risk.url} ${risk.rule} ${risk.text}`} data-k3-pull data-tone="wait">
+              <span data-k3-pull-icon>
+                <RiskIcon rule={risk.rule} />
               </span>
-              {risk.kind === "ticket" ? <small>{risk.ref}</small> : null}
-            </span>
-          </li>
-        ))}
-      </ul>
+              <a data-k3-ref href={risk.url} target="_blank" rel="noreferrer noopener">
+                {riskName(risk)}
+              </a>
+              <span data-k3-pull-text className="flex min-w-0 flex-col">
+                <span>
+                  <strong>{risk.rule}</strong>
+                  <span>: {risk.text}</span>
+                </span>
+                {risk.kind === "ticket" ? <small>{risk.ref}</small> : null}
+              </span>
+              <RiskAction risk={risk} now={now} onAddress={onAddress} />
+              <span data-k3-risk-cost>{risk.cost ? cost(risk.cost) : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -221,32 +317,37 @@ export function KlaudiaPulls({
   const tab = chosen ?? (count("me") > 0 ? "me" : "all");
   const shown = lines.filter((line) => inTab(line, tab));
   return (
-    <div data-k3-pulls className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-6">
-      <div data-k3-pull-tabs role="tablist" aria-label="Pull requests">
-        {PULL_TABS.map((entry) => (
-          <button
-            key={entry.tab}
-            type="button"
-            role="tab"
-            aria-selected={tab === entry.tab}
-            onClick={() => setChosen(entry.tab)}
-          >
-            {entry.label} <b>{count(entry.tab)}</b>
-          </button>
-        ))}
-      </div>
-      {shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {tab === "me" ? "Nothing needs you." : "None in this state."}
-        </p>
-      ) : (
-        <ul>
-          {shown.map((line) => (
-            <Line key={line.pull.url} line={line} now={now} onAddress={onAddress} />
-          ))}
-        </ul>
-      )}
-      {data.risks?.length ? <Risks risks={data.risks} /> : null}
+    <div data-k3-pulls className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-6">
+      <section data-k3-pull-pane aria-label="Pull requests">
+        <header>
+          <h3 data-k3-pull-head>Pull requests</h3>
+          <div data-k3-pull-tabs role="tablist" aria-label="Pull requests">
+            {PULL_TABS.map((entry) => (
+              <button
+                key={entry.tab}
+                type="button"
+                role="tab"
+                aria-selected={tab === entry.tab}
+                onClick={() => setChosen(entry.tab)}
+              >
+                {entry.label} <b>{count(entry.tab)}</b>
+              </button>
+            ))}
+          </div>
+        </header>
+        {shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {tab === "me" ? "Nothing needs you." : "None in this state."}
+          </p>
+        ) : (
+          <ul>
+            {shown.map((line) => (
+              <Line key={line.pull.url} line={line} now={now} onAddress={onAddress} />
+            ))}
+          </ul>
+        )}
+      </section>
+      <Risks risks={data.risks ?? []} now={now} onAddress={onAddress} />
     </div>
   );
 }
