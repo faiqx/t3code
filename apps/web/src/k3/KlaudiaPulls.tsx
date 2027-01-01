@@ -15,6 +15,7 @@ import {
   PencilLineIcon,
   SplitIcon,
   TimerIcon,
+  TriangleAlertIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import "./k3.css";
 import { K3Button } from "./K3Button";
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { sendNudge } from "./KlaudiaHome";
+import { riskName, type KlaudiaRisk } from "./klaudiaPanel";
 import type { PullThread } from "./klaudiaPullDispatch";
 import {
   inTab,
@@ -133,6 +135,36 @@ function Line({ line, now, onAddress }: { line: PullLine; now: number; onAddress
   );
 }
 
+/** What could cost an agreement point, in the rows' own shape: the agreement, then why. */
+function Risks({ risks }: { risks: readonly KlaudiaRisk[] }) {
+  return (
+    <section aria-label="Could cost an agreement point">
+      <h3 data-k3-pull-head>
+        Could cost an agreement point <b>{risks.length}</b>
+      </h3>
+      <ul>
+        {risks.map((risk) => (
+          <li key={`${risk.url} ${risk.rule} ${risk.text}`} data-k3-pull data-tone="wait">
+            <span data-k3-pull-icon>
+              <TriangleAlertIcon />
+            </span>
+            <a data-k3-ref href={risk.url} target="_blank" rel="noreferrer noopener">
+              {riskName(risk)}
+            </a>
+            <span data-k3-pull-text className="flex min-w-0 flex-col">
+              <span>
+                <strong>{risk.rule}</strong>
+                <span>: {risk.text}</span>
+              </span>
+              {risk.kind === "ticket" ? <small>{risk.ref}</small> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function KlaudiaPulls({
   threads,
   onAddress,
@@ -197,6 +229,7 @@ export function KlaudiaPulls({
           ))}
         </ul>
       )}
+      {data.risks?.length ? <Risks risks={data.risks} /> : null}
     </div>
   );
 }

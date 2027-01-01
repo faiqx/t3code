@@ -1452,6 +1452,21 @@ button[data-k3-slot-action]:enabled:hover {
   --k3-tone: var(--k3-green);
 }
 
+[data-k3-pull-head] {
+  margin: 10px 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+[data-k3-pull-head] b {
+  letter-spacing: 0;
+  color: var(--k3-amber);
+}
+
 [data-k3-pull-icon] {
   display: grid;
   width: 26px;

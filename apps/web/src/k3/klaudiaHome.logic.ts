@@ -13,6 +13,7 @@ import type {
   KlaudiaWorktree,
   KlaudiaWorktrees,
 } from "./klaudiaPanel";
+import { riskName } from "./klaudiaPanel";
 import type { KlaudiaView } from "./klaudiaChatStore";
 
 /** What of a T3 thread the dashboard reads. The app's thread rows fit it as they are. */
@@ -459,6 +460,19 @@ export function homeNeeds(input: {
         nudge: unchecked.map((pull) => pull.url),
       });
     }
+
+    const risks = pulls.risks ?? [];
+    const first = risks[0];
+    if (first) {
+      needs.push({
+        key: "risk",
+        mark: String(risks.length),
+        hot: false,
+        title: "Could cost an agreement point",
+        detail: `${first.rule}: ${riskName(first)}${risks.length > 1 ? ` and ${risks.length - 1} more` : ""}`,
+        target,
+      });
+    }
   }
 
   const broken = schedules.filter((schedule) => schedule.failed && schedule.state !== "running");
@@ -537,7 +551,19 @@ export function homeMood(input: {
   return input.scheduleRunning ? "working" : "quiet";
 }
 
-const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const NUMBERS = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+];
 
 export function homeWords(needs: number, running: number, now: number) {
   const hour = new Date(now).getHours();

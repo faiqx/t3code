@@ -34,6 +34,22 @@ const BODIES: Record<string, unknown> = {
   "/api/pulls": {
     time: ago(10),
     report: { title: "9 open pull requests", groups: [] },
+    risks: [
+      {
+        kind: "pull",
+        ref: "clinic-os#11843",
+        url: "https://github.com/noscai/clinic-os/pull/11843",
+        rule: "Ticket in the PR",
+        text: "no ticket in the title or the branch name",
+      },
+      {
+        kind: "ticket",
+        ref: "Remove unused packages",
+        url: "https://app.clickup.com/t/869bc8n4v",
+        rule: "Tasks pointed",
+        text: "at work with no Sprint Points",
+      },
+    ],
     pulls: [
       pull("review", "clinic-os#11843", "Pro letter PDF keeps every part", { since: ago(1500) }),
       pull("conflict", "clinic-os-admin#12643", "tell the doctor when the letter PDF is refused", {
@@ -130,7 +146,7 @@ describe("KlaudiaPulls", () => {
       .toBeVisible();
     await expect.element(page.getByText("Rama has not looked again")).toBeVisible();
     await expect.element(page.getByText(", Taufik was nudged 3 h 20 min ago")).toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(6);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(8);
     // An open quiz is his own to do: the row links to where it is taken.
     await expect.element(page.getByText("Quiz to pass")).toBeVisible();
     await expect
@@ -168,6 +184,11 @@ describe("KlaudiaPulls", () => {
     ]);
     expect(started).toHaveLength(1);
 
+    const risks = page.getByRole("region", { name: "Could cost an agreement point" });
+    await expect
+      .element(risks.getByText(": no ticket in the title or the branch name"))
+      .toBeVisible();
+    await expect.element(risks.getByRole("link", { name: "869bc8n4v" })).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
@@ -182,7 +203,7 @@ describe("KlaudiaPulls", () => {
     await expect
       .element(page.getByText("since it was addressed 5 h ago, nudged 20 min ago"))
       .toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(10);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(12);
     expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(5);
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({

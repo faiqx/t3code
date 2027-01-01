@@ -240,7 +240,23 @@ export interface KlaudiaPulls {
   readonly time: string | null;
   readonly report: KlaudiaReport | null;
   readonly pulls: readonly KlaudiaPull[];
+  /** Pull requests and tickets that could cost an agreement point, with the reason. */
+  readonly risks?: readonly KlaudiaRisk[];
 }
+
+/** One thing that could cost an agreement point: which agreement, and why. */
+export interface KlaudiaRisk {
+  readonly kind: "pull" | "ticket";
+  /** A pull request's short name, or a ticket's title. */
+  readonly ref: string;
+  readonly url: string;
+  readonly rule: string;
+  readonly text: string;
+}
+
+/** What a risk is called in one word or two: the pull request's name, or the ticket's id. */
+export const riskName = (risk: KlaudiaRisk) =>
+  risk.kind === "pull" ? risk.ref : (risk.url.split("/").pop() ?? risk.ref);
 
 export const fetchKlaudiaPulls = () => request<KlaudiaPulls>("/api/pulls");
 

@@ -152,6 +152,15 @@ const BODIES: Record<string, unknown> = {
   "/api/pulls": {
     time: new Date(NOW - 7 * 60_000).toISOString(),
     report: { title: "5 open pull requests", groups: [] },
+    risks: [
+      {
+        kind: "ticket",
+        ref: "Remove unused packages",
+        url: "https://app.clickup.com/t/869bc8n4v",
+        rule: "Tasks pointed",
+        text: "at work with no Sprint Points",
+      },
+    ],
     pulls: [
       {
         group: "ready",
@@ -355,7 +364,7 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("img", { name: "Klaudia: something is wrong" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("heading", { name: "Morning, Faiq. Nine things need you." }))
+      .element(screen.getByRole("heading", { name: "Morning, Faiq. Ten things need you." }))
       .toBeVisible();
     await expect.element(screen.getByText("Everything else is moving on its own.")).toBeVisible();
 
@@ -435,6 +444,8 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("button", { name: "Nudge: Waiting for a re-check" }))
       .toBeVisible();
 
+    await expect.element(needs.getByText("Could cost an agreement point")).toBeVisible();
+    await expect.element(needs.getByText("Tasks pointed: 869bc8n4v")).toBeVisible();
     const month = screen.getByRole("region", { name: "This month" });
     await expect.element(month.getByText("Jan 2027 · Sprint 20 · 17:49")).toBeVisible();
     await expect.element(month.getByText("Bugs in time")).toBeVisible();
