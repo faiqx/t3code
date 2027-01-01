@@ -266,9 +266,7 @@ describe("KlaudiaFloat", () => {
     // The worktree slots are the dashboard's, so the degraded slot is not counted here.
     const box = screen.getByRole("region", { name: "Klaudia: 7 things need you" });
     await expect.element(box).toBeVisible();
-    await expect
-      .element(box.getByRole("heading", { name: "Seven things need you." }))
-      .toBeVisible();
+    await expect.element(box.getByRole("heading", { name: "7 things need you." })).toBeVisible();
     await expect.element(box.getByText("something is wrong")).toBeVisible();
     await expect.element(box.getByText(/3 running · 1 waiting · 1 stopped/)).toBeVisible();
     // Four rows at most; the rest are behind "and 3 more", on the dashboard.

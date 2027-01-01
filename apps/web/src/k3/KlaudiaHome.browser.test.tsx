@@ -364,7 +364,7 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("img", { name: "Klaudia: something is wrong" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("heading", { name: "Morning, Faiq. Ten things need you." }))
+      .element(screen.getByRole("heading", { name: "Morning, Faiq. 10 things need you." }))
       .toBeVisible();
     await expect.element(screen.getByText("Everything else is moving on its own.")).toBeVisible();
 

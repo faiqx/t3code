@@ -566,28 +566,13 @@ export function homeMood(input: {
   return input.scheduleRunning ? "working" : "quiet";
 }
 
-const NUMBERS = [
-  "No",
-  "One",
-  "Two",
-  "Three",
-  "Four",
-  "Five",
-  "Six",
-  "Seven",
-  "Eight",
-  "Nine",
-  "Ten",
-];
-
 export function homeWords(needs: number, running: number, now: number) {
   const hour = new Date(now).getHours();
   const greeting = hour < 5 ? "Late" : hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
-  const count = NUMBERS[needs] ?? String(needs);
   return {
     greeting: `${greeting}, Faiq.`,
     headline:
-      needs === 0 ? "All quiet." : `${count} ${needs === 1 ? "thing needs" : "things need"} you.`,
+      needs === 0 ? "All quiet." : `${needs} ${needs === 1 ? "thing needs" : "things need"} you.`,
     lead:
       needs > 0
         ? running > 0
