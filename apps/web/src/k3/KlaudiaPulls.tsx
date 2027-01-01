@@ -4,7 +4,6 @@
 // only draws it, so nothing is sent to the inbox for a run.
 import {
   BellRingIcon,
-  BotIcon,
   CheckIcon,
   ClockIcon,
   ExternalLinkIcon,
@@ -28,11 +27,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "~/components/u
 
 import "./k3.css";
 import { K3Button } from "./K3Button";
+import { K3FollowUp, type FollowHand, type FollowThread } from "./K3FollowUp";
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { sendNudge } from "./KlaudiaHome";
-import { riskName, type KlaudiaRisk } from "./klaudiaPanel";
+import { riskName, type KlaudiaPull, type KlaudiaRisk } from "./klaudiaPanel";
 import { riskAsk, withFeedback } from "./klaudiaHome.logic";
-import type { PullThread } from "./klaudiaPullDispatch";
+import { pullOwner, type PullThread } from "./klaudiaPullDispatch";
 import {
   inTab,
   PULL_TABS,
@@ -70,7 +70,17 @@ export function useKlaudiaPullsSummary() {
 
 type OnAddress = ((request: AddressRequest) => Promise<boolean>) | undefined;
 
-function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddress: OnAddress }) {
+function Action({
+  line,
+  now,
+  hand,
+  ownerId,
+}: {
+  line: PullLine;
+  now: number;
+  hand: FollowHand;
+  ownerId: string | null;
+}) {
   const rests = useSyncExternalStore(
     klaudiaAddressStore.subscribe,
     klaudiaAddressStore.getSnapshot,
@@ -78,17 +88,13 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
   const action = line.action;
   const key = `pull:${line.pull.url}`;
   const wake = () => klaudiaAddressStore.wake(key);
-  // A nudge is a Slack message and a thread is real work, so either takes a second click.
+  // A nudge is a Slack message to colleagues, so it takes a second click.
   const [armed, click] = useSecondClick(() => {
-    if (action === null || action.kind === "link") return;
+    if (action?.kind !== "nudge") return;
     klaudiaAddressStore.rest(key, now);
-    const done =
-      action.kind === "nudge"
-        ? sendNudge(action.urls)
-        : (onAddress?.({ title: action.title, prompt: action.prompt }) ?? Promise.resolve(false));
-    void done.then((ok) => (ok ? undefined : wake()), wake);
+    void sendNudge(action.urls).then((ok) => (ok ? undefined : wake()), wake);
   });
-  if (action === null || (action.kind === "thread" && !onAddress)) return <span />;
+  if (action === null || (action.kind === "thread" && !hand.fresh)) return <span />;
   if (action.kind === "link") {
     return (
       <a data-k3-btn="action" href={action.href} target="_blank" rel="noreferrer noopener">
@@ -97,7 +103,19 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
       </a>
     );
   }
-  // After it acted the button rests, so the same work is not started twice.
+  if (action.kind === "thread") {
+    return (
+      <K3FollowUp
+        name={line.pull.ref}
+        restKey={key}
+        request={{ title: action.title, prompt: action.prompt }}
+        hand={hand}
+        ownerId={ownerId}
+        now={now}
+      />
+    );
+  }
+  // After it acted the button rests, so the same nudge is not sent twice.
   const left = (rests[key] ?? 0) - now;
   return (
     <K3Button
@@ -108,7 +126,7 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
       disabled={left > 0}
       onClick={click}
     >
-      {left > 0 ? <TimerIcon /> : action.kind === "nudge" ? <BellRingIcon /> : <BotIcon />}
+      {left > 0 ? <TimerIcon /> : <BellRingIcon />}
       {left > 0
         ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
         : armed
@@ -118,7 +136,17 @@ function Action({ line, now, onAddress }: { line: PullLine; now: number; onAddre
   );
 }
 
-function Line({ line, now, onAddress }: { line: PullLine; now: number; onAddress: OnAddress }) {
+function Line({
+  line,
+  now,
+  hand,
+  ownerId,
+}: {
+  line: PullLine;
+  now: number;
+  hand: FollowHand;
+  ownerId: string | null;
+}) {
   const Icon = ICONS[line.icon];
   return (
     <li data-k3-pull data-tone={line.tone}>
@@ -135,7 +163,7 @@ function Line({ line, now, onAddress }: { line: PullLine; now: number; onAddress
         </span>
         <small>{line.pull.title}</small>
       </span>
-      <Action line={line} now={now} onAddress={onAddress} />
+      <Action line={line} now={now} hand={hand} ownerId={ownerId} />
       <span data-k3-when>{line.age}</span>
     </li>
   );
@@ -155,33 +183,9 @@ function RiskIcon({ rule }: { rule: string }) {
   return <Icon />;
 }
 
-/** Starts a thread on one flagged item, on a second click, and rests afterwards. */
-function RiskAction({
-  risk,
-  now,
-  onAddress,
-}: {
-  risk: KlaudiaRisk;
-  now: number;
-  onAddress: OnAddress;
-}) {
-  const rests = useSyncExternalStore(
-    klaudiaAddressStore.subscribe,
-    klaudiaAddressStore.getSnapshot,
-  );
-  const key = `risk:${risk.url} ${risk.rule}`;
-  const wake = () => klaudiaAddressStore.wake(key);
+/** Follows one flagged item up, where a thread can help with it. */
+function RiskAction({ risk, now, hand }: { risk: KlaudiaRisk; now: number; hand: FollowHand }) {
   const ask = riskAsk(risk);
-  const [armed, click] = useSecondClick(() => {
-    if (ask === null) return;
-    klaudiaAddressStore.rest(key, now);
-    const done =
-      onAddress?.({
-        title: `Agreement point: ${riskName(risk)}`,
-        prompt: withFeedback(ask),
-      }) ?? Promise.resolve(false);
-    void done.then((ok) => (ok ? undefined : wake()), wake);
-  });
   // An open quiz is Faiq's to take: the row leads to it, and nothing is started.
   if (risk.case === "quiz" && risk.link) {
     return (
@@ -192,24 +196,15 @@ function RiskAction({
     );
   }
   // Where no thread can help the row only says how things stand.
-  if (!onAddress || ask === null) return <span />;
-  const left = (rests[key] ?? 0) - now;
+  if (!hand.fresh || ask === null) return <span />;
   return (
-    <K3Button
-      kind="action"
-      data-k3-address
-      armed={armed}
-      aria-label={`Address the risk: ${riskName(risk)}`}
-      disabled={left > 0}
-      onClick={click}
-    >
-      {left > 0 ? <TimerIcon /> : <BotIcon />}
-      {left > 0
-        ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
-        : armed
-          ? "Click again"
-          : "Address it"}
-    </K3Button>
+    <K3FollowUp
+      name={`${riskName(risk)}, ${risk.rule}`}
+      restKey={`risk:${risk.url} ${risk.rule}`}
+      request={{ title: `Agreement point: ${riskName(risk)}`, prompt: withFeedback(ask) }}
+      hand={hand}
+      now={now}
+    />
   );
 }
 
@@ -223,11 +218,11 @@ const worth = (risk: KlaudiaRisk) =>
 function Risks({
   risks,
   now,
-  onAddress,
+  hand,
 }: {
   risks: readonly KlaudiaRisk[];
   now: number;
-  onAddress: OnAddress;
+  hand: FollowHand;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const rules = [...new Set(risks.map((risk) => risk.rule))];
@@ -290,7 +285,7 @@ function Risks({
                 </span>
                 {risk.kind === "ticket" ? <small>{risk.ref}</small> : null}
               </span>
-              <RiskAction risk={risk} now={now} onAddress={onAddress} />
+              <RiskAction risk={risk} now={now} hand={hand} />
               <span data-k3-risk-cost>{worth(risk)}</span>
             </li>
           ))}
@@ -303,8 +298,11 @@ function Risks({
 export function KlaudiaPulls({
   threads,
   onAddress,
+  onTell,
 }: {
-  readonly threads: readonly PullThread[];
+  readonly threads: readonly (PullThread & FollowThread)[];
+  /** Sends a request to a thread that exists; without it only a new thread is offered. */
+  readonly onTell?: ((threadId: string, text: string) => Promise<boolean>) | undefined;
   /** Starts a new thread on a pull request; without it only the nudge is offered. */
   readonly onAddress?: OnAddress;
 }) {
@@ -333,6 +331,10 @@ export function KlaudiaPulls({
   }
   // The worktree store's clock ticks every five seconds, which is what the rests count on.
   const now = worktrees.now;
+  const hand: FollowHand = { threads, fresh: onAddress, tell: onTell };
+  // The thread a pull request belongs to: the one linked to it, else the one already asked.
+  const ownerOf = (pull: KlaudiaPull) =>
+    pullOwner(pull, threads, worktrees.data?.slots ?? [])?.id ?? pull.asked?.thread ?? null;
   const lines = pullLines(data.pulls, threads, worktrees.data?.slots ?? null, data.time, now);
   const count = (tab: PullTab) => lines.filter((line) => inTab(line, tab)).length;
   // Until a tab is picked: what needs Faiq, or everything when nothing does.
@@ -364,12 +366,18 @@ export function KlaudiaPulls({
         ) : (
           <ul>
             {shown.map((line) => (
-              <Line key={line.pull.url} line={line} now={now} onAddress={onAddress} />
+              <Line
+                key={line.pull.url}
+                line={line}
+                now={now}
+                hand={hand}
+                ownerId={ownerOf(line.pull)}
+              />
             ))}
           </ul>
         )}
       </section>
-      <Risks risks={data.risks ?? []} now={now} onAddress={onAddress} />
+      <Risks risks={data.risks ?? []} now={now} hand={hand} />
     </div>
   );
 }

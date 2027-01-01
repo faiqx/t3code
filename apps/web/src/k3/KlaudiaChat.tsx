@@ -165,6 +165,15 @@ function useOpenHomeThread(threads: ReturnType<typeof useHomeThreads>) {
   };
 }
 
+/** Sends a request to one of the listed threads by its id, queued behind what it is doing. */
+function useTellById(threads: ReturnType<typeof useHomeThreads>) {
+  const tell = useTellThread();
+  return (threadId: string, text: string) => {
+    const found = threads.find((thread) => thread.id === threadId);
+    return found ? tell(found, text) : Promise.resolve(false);
+  };
+}
+
 function HomeView() {
   const threads = useHomeThreads();
   const { thread: klaudia } = useSyncExternalStore(
@@ -180,6 +189,7 @@ function HomeView() {
     <KlaudiaHome
       threads={threads}
       onAddress={useAddressNeed(klaudiaProjectId)}
+      onTell={useTellById(threads)}
       onTeardown={useAskKontrol(threads)}
       onOpenView={(view) => klaudiaChatStore.show(view)}
       onOpenThread={useOpenHomeThread(threads)}
@@ -197,7 +207,17 @@ function PullsView() {
     threads.find(
       (thread) => thread.environmentId === klaudia?.environmentId && thread.id === klaudia.threadId,
     )?.projectId ?? null;
-  return <KlaudiaPulls threads={threads} onAddress={useAddressNeed(klaudiaProjectId)} />;
+  return (
+    <KlaudiaPulls
+      threads={threads.map((thread) => ({
+        ...thread,
+        working: isThreadWorking(thread),
+        waiting: thread.hasPendingApprovals || thread.hasPendingUserInput,
+      }))}
+      onAddress={useAddressNeed(klaudiaProjectId)}
+      onTell={useTellById(threads)}
+    />
+  );
 }
 
 function SlackView() {

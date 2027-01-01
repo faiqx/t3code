@@ -2215,3 +2215,179 @@ a[data-k3-btn]:hover,
   animation: k3-needs-fade linear both;
   animation-timeline: scroll(self);
 }
+
+/* K3: the Follow up button and its list. The list opens right under the button and the two
+   share one outline: the popup draws a frame around the button and wipes the line between
+   them, so the button reads as the list's tab. Above the button the same, mirrored. */
+[data-k3-btn][data-popup-open] {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: var(--card);
+  pointer-events: none;
+}
+
+[data-k3-pull]:has([data-popup-open]) {
+  background: color-mix(in srgb, #0891a6 8%, transparent);
+  box-shadow: inset 3px 0 0 #0891a6;
+}
+
+[data-k3-need-row]:has([data-popup-open]) {
+  border-color: #0891a6;
+  background: color-mix(in srgb, #0891a6 8%, var(--card));
+}
+
+[data-k3-follow-at] {
+  z-index: 130;
+}
+
+[data-k3-follow] {
+  position: relative;
+  width: 300px;
+  border: 1px solid #0891a6;
+  border-radius: 8px 0 8px 8px;
+  font-size: 13px;
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 30%);
+  outline: none;
+}
+
+[data-k3-follow]::before,
+[data-k3-follow]::after {
+  position: absolute;
+  right: -1px;
+  pointer-events: none;
+  content: "";
+}
+
+/* The frame around the button. */
+[data-k3-follow]::before {
+  bottom: 100%;
+  width: var(--anchor-width);
+  height: var(--anchor-height);
+  border: 1px solid #0891a6;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+/* The line between button and list, wiped. */
+[data-k3-follow]::after {
+  top: -1px;
+  right: 0;
+  width: calc(var(--anchor-width) - 2px);
+  height: 1px;
+  background: var(--card);
+}
+
+[data-k3-follow][data-side="top"] {
+  border-radius: 8px 8px 0 8px;
+}
+
+[data-k3-follow][data-side="top"]::before {
+  top: 100%;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 1px solid #0891a6;
+  border-radius: 0 0 6px 6px;
+}
+
+[data-k3-follow][data-side="top"]::after {
+  top: auto;
+  bottom: -1px;
+}
+
+[data-k3-follow-body] {
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+[data-k3-follow] label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-follow] label svg,
+[data-k3-follow] li svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+[data-k3-follow] input {
+  min-width: 0;
+  flex: 1;
+  color: var(--foreground);
+  background: transparent;
+  outline: none;
+}
+
+[data-k3-follow] ul {
+  max-height: 272px;
+  overflow-y: auto;
+}
+
+[data-k3-follow] li button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-k3-follow] li button:enabled:hover,
+[data-k3-follow] li button[data-active] {
+  background: color-mix(in srgb, #0891a6 12%, transparent);
+}
+
+[data-k3-follow] li button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+[data-k3-follow] li svg {
+  color: #0891a6;
+}
+
+[data-k3-follow] li i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin: 0 3px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+[data-k3-follow] li i[data-live] {
+  background: #0891a6;
+}
+
+[data-k3-follow] li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-k3-follow] li b {
+  flex: none;
+  border: 1px solid #0891a6;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #0891a6;
+}
+
+[data-k3-follow] li small {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}

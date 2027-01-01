@@ -175,18 +175,18 @@ describe("KlaudiaPulls", () => {
       .element(page.getByRole("link", { name: "Take the quiz" }))
       .toHaveAttribute("href", "https://sentinel.nosc.ai/explainers/q1");
 
-    // The first click only arms the button; the second one acts.
-    await page.getByRole("button", { name: "Address it: clinic-os#11843" }).click();
-    await expect
-      .element(page.getByRole("button", { name: "Address it: clinic-os#11843" }))
-      .toHaveTextContent("Click again");
+    // The click opens the list of where it can go; picking one sends it.
+    await page.getByRole("button", { name: "Follow up: clinic-os#11843" }).click();
     expect(started).toHaveLength(0);
-    await page.getByRole("button", { name: "Address it: clinic-os#11843" }).click();
+    await page
+      .getByRole("dialog", { name: "Where to follow up: clinic-os#11843" })
+      .getByRole("button", { name: "New thread" })
+      .click();
     expect(started[0]?.title).toBe("clinic-os#11843: review to address");
     expect(started[0]?.prompt).toContain("https://github.com/noscai/clinic-os/pull/11843");
     // The button rests after a click.
     await expect
-      .element(page.getByRole("button", { name: "Address it: clinic-os#11843" }))
+      .element(page.getByRole("button", { name: "Follow up: clinic-os#11843" }))
       .toBeDisabled();
 
     // A nudge is sent as it is, for a first review and for a re-check alike: no thread starts.
@@ -217,10 +217,12 @@ describe("KlaudiaPulls", () => {
     // A review by a person is a colleague's to give: the row says so and offers nothing.
     expect(document.querySelectorAll('[aria-label="Address the risk: manta#1093"]').length).toBe(0);
     await expect
-      .element(risks.getByRole("button", { name: "Address the risk: 869bc8n4v" }))
+      .element(risks.getByRole("button", { name: "Follow up: 869bc8n4v, Tasks pointed" }))
       .toBeVisible();
     await expect.element(risks.getByRole("tab", { name: "Tasks pointed 1" })).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
+      // With a list open, so the picture shows the button and its list as one shape.
+      await page.getByRole("button", { name: "Follow up: 869bc8n4v, Tasks pointed" }).click();
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }
 

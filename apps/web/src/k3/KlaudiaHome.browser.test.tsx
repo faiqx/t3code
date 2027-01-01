@@ -344,6 +344,7 @@ describe("KlaudiaHome", () => {
     const viewsOpened: KlaudiaView[] = [];
     const addressed: string[] = [];
     const titles: string[] = [];
+    const told: { id: string; text: string }[] = [];
     await using screen = await render(
       <div className="flex h-dvh flex-col">
         <KlaudiaHome
@@ -353,6 +354,10 @@ describe("KlaudiaHome", () => {
           onAddress={(request) => {
             addressed.push(request.prompt);
             titles.push(request.title);
+            return Promise.resolve(true);
+          }}
+          onTell={(id, text) => {
+            told.push({ id, text });
             return Promise.resolve(true);
           }}
         />
@@ -408,13 +413,14 @@ describe("KlaudiaHome", () => {
     expect(viewsOpened).toEqual(["inbox", "schedules"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
-    await expect.element(screen.getByRole("button", { name: /^Address it:/ })).toHaveLength(6);
-    const degraded = screen.getByRole("button", { name: "Address it: A worktree is degraded" });
-    // A thread is real work, so the first click only arms the button.
+    await expect.element(screen.getByRole("button", { name: /^Follow up:/ })).toHaveLength(6);
+    const degraded = screen.getByRole("button", { name: "Follow up: A worktree is degraded" });
+    // The click only opens the list of where it can go; picking one sends it.
     await degraded.click();
     expect(addressed).toHaveLength(0);
-    await expect.element(degraded).toHaveTextContent("Click again");
-    await degraded.click();
+    const where = page.getByRole("dialog", { name: "Where to follow up: A worktree is degraded" });
+    await expect.element(where.getByRole("button", { name: /Setup Redesign/ })).toBeDisabled();
+    await where.getByRole("button", { name: "New thread" }).click();
     expect(addressed).toHaveLength(1);
     expect(titles).toEqual(["A worktree is degraded"]);
     expect(addressed[0]).toContain(
@@ -434,9 +440,20 @@ describe("KlaudiaHome", () => {
     // Only the pull request no thread took is left; the one handed over and the one seen once are not.
     await expect.element(needs.getByText("clinic-os#11843 · 1 with no thread")).toBeVisible();
     await expect.element(needs.getByText(/Review.? to address/)).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Address it: Approved and ready to merge" }).click();
-    await screen.getByRole("button", { name: "Address it: Approved and ready to merge" }).click();
-    expect(addressed[1]).toContain("Nudge nobody");
+    // Sent to a thread that exists instead, found by typing part of its name.
+    await screen.getByRole("button", { name: "Follow up: Approved and ready to merge" }).click();
+    const ready = page.getByRole("dialog", {
+      name: "Where to follow up: Approved and ready to merge",
+    });
+    await ready.getByRole("textbox", { name: "Find a thread" }).fill("cherry");
+    await expect
+      .element(ready.getByRole("button", { name: /Klaudia-Kontrol/ }))
+      .not.toBeInTheDocument();
+    await ready.getByRole("button", { name: /Cherry-Picker/ }).click();
+    expect(told).toHaveLength(1);
+    expect(told[0]?.id).toBe("picker");
+    expect(told[0]?.text).toContain("Nudge nobody");
+    expect(addressed).toHaveLength(1);
     // Only the one that has waited more than two hours is chased, with its reviewer named.
     await expect.element(needs.getByText("Waiting for a re-check")).toBeVisible();
     await expect.element(needs.getByText("Failing CI to address")).toBeVisible();
@@ -447,7 +464,7 @@ describe("KlaudiaHome", () => {
 
     await expect.element(needs.getByText("Agreement points at risk")).toBeVisible();
     await expect
-      .element(screen.getByRole("button", { name: "Address it: Agreement points at risk" }))
+      .element(screen.getByRole("button", { name: "Follow up: Agreement points at risk" }))
       .toBeVisible();
     await expect.element(needs.getByText("Tasks pointed: 869bc8n4v")).toBeVisible();
     const month = screen.getByRole("region", { name: "This month" });

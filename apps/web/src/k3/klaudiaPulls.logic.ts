@@ -93,7 +93,7 @@ export function pullLines(
   const thread = (pull: KlaudiaPull, what: string, prompt: string) =>
     ({
       kind: "thread",
-      label: "Address it",
+      label: "Follow up",
       title: `${pull.ref}: ${what}`,
       prompt: withFeedback(prompt),
     }) as const;

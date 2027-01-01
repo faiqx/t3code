@@ -5,7 +5,6 @@
 import {
   AlarmClockIcon,
   BellRingIcon,
-  BotIcon,
   HardDriveIcon,
   SirenIcon,
   TimerIcon,
@@ -15,6 +14,7 @@ import { useSyncExternalStore } from "react";
 
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { K3Button } from "./K3Button";
+import { K3FollowUp, type FollowHand } from "./K3FollowUp";
 import { K3Tag } from "./K3Tag";
 import type { KlaudiaView } from "./klaudiaChatStore";
 import {
@@ -22,6 +22,7 @@ import {
   homeNeeds,
   homeSessions,
   homeWords,
+  isThreadWorking,
   type HomeNeed,
   type HomeThread,
 } from "./klaudiaHome.logic";
@@ -42,6 +43,9 @@ import { klaudiaWorktreesStore } from "./klaudiaWorktreesStore";
 import { toastManager } from "~/components/ui/toast";
 
 import "./k3.css";
+
+/** The corner box lists the needs without a way to follow them up. */
+const NO_HAND: FollowHand = { threads: [], fresh: undefined, tell: undefined };
 
 /** The tiles whose mark is a picture: a passed deadline, on-call, a full disk. */
 const MARK_ICONS: Readonly<Record<string, LucideIcon>> = {
@@ -97,16 +101,13 @@ export function Need({
   need,
   now,
   onGo,
-  onAddress,
+  hand = NO_HAND,
 }: {
   need: HomeNeed;
   now: number;
   onGo: () => void;
-  /**
-   * Starts a new thread on it and says whether it started; without one the row has only its
-   * own action.
-   */
-  onAddress?: ((request: AddressRequest) => Promise<boolean>) | undefined;
+  /** Where a follow-up can go; with no way to start a thread the row has only its own action. */
+  hand?: FollowHand;
 }) {
   const rests = useSyncExternalStore(
     klaudiaAddressStore.subscribe,
@@ -118,15 +119,6 @@ export function Need({
     klaudiaAddressStore.rest(need.key, now);
     void sendNudge(need.nudge ?? []).then((sent) =>
       sent ? undefined : klaudiaAddressStore.wake(need.key),
-    );
-  });
-  // A thread is real work, so starting one takes a second click too.
-  const [addressing, addressIt] = useSecondClick(() => {
-    if (!onAddress || !address) return;
-    klaudiaAddressStore.rest(need.key, now);
-    void onAddress({ title: need.title, prompt: address }).then(
-      (started) => (started ? undefined : klaudiaAddressStore.wake(need.key)),
-      () => klaudiaAddressStore.wake(need.key),
     );
   });
   // After a click the button rests, so the same work is not started twice.
@@ -141,24 +133,16 @@ export function Need({
           <small className="truncate">{need.detail}</small>
         </span>
       </button>
-      {onAddress && address ? (
-        <K3Button
-          kind="action"
-          data-k3-address
-          aria-label={`Address it: ${need.title}`}
-          armed={addressing}
-          disabled={left > 0}
-          onClick={addressIt}
-        >
-          {left > 0 ? <TimerIcon /> : <BotIcon />}
-          {left > 0
-            ? `${Math.min(ADDRESS_REST_MS / 60_000, Math.ceil(left / 60_000))} min`
-            : addressing
-              ? "Click again"
-              : "Address it"}
-        </K3Button>
+      {hand.fresh && address ? (
+        <K3FollowUp
+          name={need.title}
+          restKey={need.key}
+          request={{ title: need.title, prompt: address }}
+          hand={hand}
+          now={now}
+        />
       ) : null}
-      {onAddress && need.nudge ? (
+      {hand.fresh && need.nudge ? (
         <K3Button
           kind="action"
           data-k3-address
@@ -184,9 +168,12 @@ export function KlaudiaHome<T extends HomeThread>({
   onOpenThread,
   onOpenView,
   onAddress,
+  onTell,
   onTeardown,
 }: {
   readonly threads: readonly T[];
+  /** Sends a request to a thread that exists; without it only a new thread is offered. */
+  readonly onTell?: ((threadId: string, text: string) => Promise<boolean>) | undefined;
   /** Asks Klaudia to tear a worktree slot down, and says whether the request was sent. */
   readonly onTeardown?: ((request: TeardownRequest) => Promise<boolean>) | undefined;
   /** Starts a new thread on a need, and says whether it started. */
@@ -202,6 +189,15 @@ export function KlaudiaHome<T extends HomeThread>({
   );
   const pulls = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
   const kpi = useSyncExternalStore(klaudiaKpiStore.subscribe, klaudiaKpiStore.getSnapshot);
+  const hand: FollowHand = {
+    threads: threads.map((thread) => ({
+      ...thread,
+      working: isThreadWorking(thread),
+      waiting: thread.hasPendingApprovals || thread.hasPendingUserInput,
+    })),
+    fresh: onAddress,
+    tell: onTell,
+  };
   // The stores read the clock when they refresh; the freshest of them is "now" here.
   const now = Math.max(inbox.now, schedules.now, worktrees.now);
   const slots = worktrees.data?.slots ?? [];
@@ -267,13 +263,7 @@ export function KlaudiaHome<T extends HomeThread>({
           {/* The list keeps its place and scrolls, so the hero is the same height with one need or six. */}
           <ul data-k3-needs aria-label="Needs you">
             {needs.map((need) => (
-              <Need
-                key={need.key}
-                need={need}
-                now={now}
-                onGo={() => go(need.target)}
-                onAddress={onAddress}
-              />
+              <Need key={need.key} need={need} now={now} onGo={() => go(need.target)} hand={hand} />
             ))}
           </ul>
           <dl data-k3-counts data-k3-strip aria-label="Sessions in numbers">
