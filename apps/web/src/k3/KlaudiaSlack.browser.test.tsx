@@ -64,6 +64,15 @@ const ITEMS: KlaudiaMention[] = [
     found: "A thanks, nothing to answer.",
     messages: [{ ts: "1.3", text: "gasss" }],
   }),
+  mention("C3-1.4", {
+    name: "Haris",
+    first: "Haris",
+    state: "read",
+    auto: true,
+    reacted: true,
+    found: "News that the run succeeded, with no question in it.",
+    messages: [{ ts: "1.4", text: "today's run went through, the alert will not return" }],
+  }),
 ];
 
 describe("KlaudiaSlack", () => {
@@ -112,6 +121,7 @@ describe("KlaudiaSlack", () => {
 
     await expect.element(page.getByRole("tab", { name: "To answer 3" })).toBeVisible();
     await expect.element(page.getByRole("tab", { name: "Dismissed 1" })).toBeVisible();
+    await expect.element(page.getByRole("tab", { name: "Read 1" })).toBeVisible();
     // Oldest first: the message that has waited longest is on top, and it is the one shown.
     const names = [...document.querySelectorAll("[data-k3-slack-line] strong")].map(
       (node) => node.textContent,

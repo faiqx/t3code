@@ -283,7 +283,7 @@ export interface KlaudiaMention {
   readonly messages: readonly { readonly ts: string; readonly text: string }[];
   readonly permalink: string | null;
   readonly time: string;
-  readonly state: "drafting" | "ready" | "failed" | "answered" | "dismissed";
+  readonly state: "drafting" | "ready" | "failed" | "answered" | "read" | "dismissed";
   readonly draft: string | null;
   /** What the draft rests on, in a sentence or two. */
   readonly found: string | null;
@@ -298,6 +298,8 @@ export interface KlaudiaMention {
   } | null;
   /** Put aside by the draft run itself: the message needs no answer. */
   readonly auto?: boolean | null;
+  /** On a read message: whether Slack took the reaction that tells its sender so. */
+  readonly reacted?: boolean | null;
 }
 
 export const fetchKlaudiaSlack = () => request<{ items: readonly KlaudiaMention[] }>("/api/slack");

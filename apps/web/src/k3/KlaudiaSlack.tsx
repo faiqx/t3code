@@ -47,11 +47,12 @@ interface Hand {
   readonly fresh: OnAddress;
   readonly tell: ((thread: SlackThread, text: string) => Promise<boolean>) | undefined;
 }
-type Tab = "open" | "answered" | "dismissed";
+type Tab = "open" | "answered" | "read" | "dismissed";
 
 const TABS: readonly { readonly tab: Tab; readonly label: string }[] = [
   { tab: "open", label: "To answer" },
   { tab: "answered", label: "Answered" },
+  { tab: "read", label: "Read" },
   { tab: "dismissed", label: "Dismissed" },
 ];
 
@@ -257,6 +258,7 @@ function rowState(item: KlaudiaMention, now: number): { tone: K3Tone; tag: strin
       tag: `${item.answered?.by === "k3" ? "Sent" : "Answered"}${at}`,
     };
   }
+  if (item.state === "read") return { tone: "idle", tag: "Read, no reply" };
   if (item.state === "dismissed")
     return {
       tone: "idle",
@@ -377,6 +379,25 @@ function Detail({ item, now, hand }: { item: KlaudiaMention; now: number; hand: 
               </p>
               <div data-k3-slack-box="mine">
                 <SlackText text={item.answered.text} />
+              </div>
+            </>
+          ) : null}
+          {item.state === "read" ? (
+            <>
+              <p data-k3-slack-label>Read, no reply needed</p>
+              <div data-k3-slack-box="note">
+                <p data-k3-slack-said>
+                  {item.found ?? "It asks nothing of you."}{" "}
+                  {item.reacted
+                    ? "Klaudia reacted with :klaudia-thumbsup: so the sender knows it was read."
+                    : "The reaction in Slack could not be set."}
+                </p>
+              </div>
+              <div data-k3-slack-tools>
+                <K3Button onClick={restore}>
+                  <Undo2Icon />
+                  Reply anyway
+                </K3Button>
               </div>
             </>
           ) : null}
