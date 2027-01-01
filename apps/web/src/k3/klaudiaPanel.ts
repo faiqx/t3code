@@ -251,7 +251,23 @@ export interface KlaudiaRisk {
   readonly ref: string;
   readonly url: string;
   readonly rule: string;
+  /** Which of the cases it is; what a thread is asked depends on it. */
+  readonly case?:
+    | "points"
+    | "unnamed"
+    | "assignees"
+    | "ticket"
+    | "explainer"
+    | "quiz"
+    | "person"
+    | "stacked";
   readonly text: string;
+  /** How many assignees share the ticket. */
+  readonly people?: number;
+  /** The branch a stacked pull request is based on. */
+  readonly base?: string;
+  /** Where the quiz is taken. */
+  readonly link?: string | null;
   /** Points of the rules score one more miss on this agreement takes; null when not counted. */
   readonly cost?: number | null;
   /** Sprint Points of output that go to the other assignees; null when it has none yet. */

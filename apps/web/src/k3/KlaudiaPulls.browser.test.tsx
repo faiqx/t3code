@@ -40,6 +40,7 @@ const BODIES: Record<string, unknown> = {
         ref: "clinic-os#11843",
         url: "https://github.com/noscai/clinic-os/pull/11843",
         rule: "Ticket in the PR",
+        case: "ticket",
         text: "no ticket in the title or the branch name",
       },
       {
@@ -47,6 +48,7 @@ const BODIES: Record<string, unknown> = {
         ref: "Remove unused packages",
         url: "https://app.clickup.com/t/869bc8n4v",
         rule: "Tasks pointed",
+        case: "points",
         text: "at work with no Sprint Points",
         cost: 0.12,
       },
@@ -55,8 +57,19 @@ const BODIES: Record<string, unknown> = {
         ref: "RV-G-2",
         url: "https://app.clickup.com/t/1amx919un9b",
         rule: "Output",
+        case: "assignees",
+        people: 2,
         text: "2 assignees share its points evenly",
         points: 2.5,
+      },
+      {
+        kind: "pull",
+        ref: "manta#1093",
+        url: "https://github.com/noscai/manta/pull/1093",
+        rule: "Reviewed by a person",
+        case: "person",
+        text: "approved, but not by a person",
+        cost: 0.09,
       },
     ],
     pulls: [
@@ -155,7 +168,7 @@ describe("KlaudiaPulls", () => {
       .toBeVisible();
     await expect.element(page.getByText("Rama has not looked again")).toBeVisible();
     await expect.element(page.getByText(", Taufik was nudged 3 h 20 min ago")).toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(9);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(10);
     // An open quiz is his own to do: the row links to where it is taken.
     await expect.element(page.getByText("Quiz to pass")).toBeVisible();
     await expect
@@ -200,7 +213,9 @@ describe("KlaudiaPulls", () => {
     await expect.element(risks.getByRole("link", { name: "869bc8n4v" })).toBeVisible();
     await expect.element(risks.getByText("−0.12").first()).toBeVisible();
     await expect.element(risks.getByText("−2.5 SP").first()).toBeVisible();
-    await expect.element(risks.getByText("−0.12 rules · −2.5 SP")).toBeVisible();
+    await expect.element(risks.getByText("−0.21 rules · −2.5 SP")).toBeVisible();
+    // A review by a person is a colleague's to give: the row says so and offers nothing.
+    expect(document.querySelectorAll('[aria-label="Address the risk: manta#1093"]').length).toBe(0);
     await expect
       .element(risks.getByRole("button", { name: "Address the risk: 869bc8n4v" }))
       .toBeVisible();
@@ -219,7 +234,7 @@ describe("KlaudiaPulls", () => {
     await expect
       .element(page.getByText("since it was addressed 5 h ago, nudged 20 min ago"))
       .toBeVisible();
-    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(13);
+    expect(document.querySelectorAll("[data-k3-pull]").length).toBe(14);
     expect(document.querySelectorAll("[data-k3-pull] [data-k3-address]").length).toBe(8);
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({

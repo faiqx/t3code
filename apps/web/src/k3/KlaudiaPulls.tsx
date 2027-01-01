@@ -31,7 +31,7 @@ import { K3Button } from "./K3Button";
 import { ADDRESS_REST_MS, klaudiaAddressStore } from "./klaudiaAddressStore";
 import { sendNudge } from "./KlaudiaHome";
 import { riskName, type KlaudiaRisk } from "./klaudiaPanel";
-import { riskPrompt, withFeedback } from "./klaudiaHome.logic";
+import { riskAsk, withFeedback } from "./klaudiaHome.logic";
 import type { PullThread } from "./klaudiaPullDispatch";
 import {
   inTab,
@@ -171,16 +171,28 @@ function RiskAction({
   );
   const key = `risk:${risk.url} ${risk.rule}`;
   const wake = () => klaudiaAddressStore.wake(key);
+  const ask = riskAsk(risk);
   const [armed, click] = useSecondClick(() => {
+    if (ask === null) return;
     klaudiaAddressStore.rest(key, now);
     const done =
       onAddress?.({
         title: `Agreement point: ${riskName(risk)}`,
-        prompt: withFeedback(riskPrompt([risk])),
+        prompt: withFeedback(ask),
       }) ?? Promise.resolve(false);
     void done.then((ok) => (ok ? undefined : wake()), wake);
   });
-  if (!onAddress) return <span />;
+  // An open quiz is Faiq's to take: the row leads to it, and nothing is started.
+  if (risk.case === "quiz" && risk.link) {
+    return (
+      <a data-k3-btn="action" href={risk.link} target="_blank" rel="noreferrer noopener">
+        <ExternalLinkIcon />
+        Take the quiz
+      </a>
+    );
+  }
+  // Where no thread can help the row only says how things stand.
+  if (!onAddress || ask === null) return <span />;
   const left = (rests[key] ?? 0) - now;
   return (
     <K3Button

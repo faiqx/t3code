@@ -158,6 +158,7 @@ const BODIES: Record<string, unknown> = {
         ref: "Remove unused packages",
         url: "https://app.clickup.com/t/869bc8n4v",
         rule: "Tasks pointed",
+        case: "points",
         text: "at work with no Sprint Points",
       },
     ],

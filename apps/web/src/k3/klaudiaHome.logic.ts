@@ -251,20 +251,36 @@ const failing = (pull: KlaudiaPull) =>
  * What a new thread is told about pull requests in one state. The dashboard's alerts send them
  * for all of a state's pull requests, the pull requests view for the one in its row.
  */
-/** What a new thread is asked about the things that could cost an agreement point. */
-export const riskPrompt = (risks: readonly KlaudiaRisk[]) =>
-  [
-    risks.length === 1
-      ? "This item could cost me a KPI agreement point:"
-      : "These items could cost me a KPI agreement point:",
-    ...risks.map((risk) => `- ${risk.url} (${risk.rule}): ${risk.text}`),
-    "For each one, fix what you can without changing anyone else's work, and read every change back.",
-    "- A ticket at work with no Sprint Points: set them from its Archon design's effort, or from its scope when there is no design. For a parent, use the sum of its subtasks. Skip a ticket our work did not do, and tell me whose it is.",
-    "- A pull request with no ticket in its title: add [CU-<id>] to the title when its ticket is clear from the branch, body or thread. Otherwise tell me.",
-    "- A pull request with no explainer: hand it to the thread that owns it to run /klaudia-ship, or run it yourself when no thread owns it.",
-    "- A ticket with several assignees, a pull request based on another branch, an open quiz, or a missing person's approval: change nothing. Tell me in one line each what I have to do.",
-    "End with one line per item: fixed, or what is needed from me.",
-  ].join("\n");
+/**
+ * What a new thread is asked about one thing that could cost an agreement point; null where
+ * no thread can help: an open quiz is Faiq's to take, a review by a person is a colleague's.
+ */
+export function riskAsk(risk: KlaudiaRisk): string | null {
+  switch (risk.case) {
+    case "points":
+      return `${risk.url}\nThis ticket is at work with no Sprint Points, which costs me on the "Tasks pointed" agreement once it is finished. Set its points from its Archon design's effort, or from its scope when there is no design, and say which you used. For a parent, use the sum of its subtasks, and point any subtask of mine that has none. If our work did not do this ticket, set nothing and tell me whose it is. Read the points back and tell me what you set.`;
+    case "unnamed":
+      return `${risk.url}\nThis ticket carries 13 or more Sprint Points and no pull request names it. Find the pull requests that delivered it (the ticket's comments, its branch name, the threads that worked on it). Where one of mine is still open, add [CU-<id>] to its title and read it back. Tell me which pull requests belong to it, or that none exists yet.`;
+    case "assignees":
+      return `${risk.url}\nThis ticket has ${risk.people ?? "several"} assignees, so its Sprint Points are split evenly between them. Find out who built it: the authors of the pull requests that name it, and the assignees of its subtasks. Change nothing. Tell me per assignee what they delivered, and whether the split is fair or someone should be taken off, so I can raise it with them.`;
+    case "ticket":
+      return `${risk.url}\nThis pull request names no ticket, which costs me on the "Ticket in the PR" agreement when it merges. Find its ticket from the branch, the body, the commits and the thread that opened it. If it is clear, add [CU-<id>] to the title and read it back. If there is none, tell me; file nothing.`;
+    case "explainer":
+      return `${risk.url}\nThis pull request has no Sentinel explainer, which costs me on the "Quiz before merge" agreement if it merges without one. Look for the thread that opened it (t3_thread_search for the number and the branch). If you find one, send it this with t3_thread_send and ask it to run /klaudia-ship. If no thread owns it, run /klaudia-ship yourself. Tell me the explainer link and whether it has a quiz.`;
+    case "stacked":
+      return `${risk.url}\nThis pull request is based on the branch ${risk.base ?? "of another pull request"}, so it does not count as output. If the pull request below it has merged, retarget this one to dev and check it has no conflict. If it has not merged, change nothing and tell me which pull request it waits for.`;
+    default:
+      return null;
+  }
+}
+
+/** The same for several at once, one request per item; null when a thread can help with none. */
+export function riskPrompt(risks: readonly KlaudiaRisk[]): string | null {
+  const asks = risks.map(riskAsk).filter((ask) => ask !== null);
+  if (asks.length === 0) return null;
+  if (asks.length === 1) return asks[0] ?? null;
+  return `These items could cost me a KPI agreement point. Deal with each one as its own task and end with one line per item: what you did, or what is needed from me.\n\n${asks.map((ask, index) => `${index + 1}. ${ask}`).join("\n\n")}`;
+}
 
 export const pullPrompts = {
   ready: (list: readonly KlaudiaPull[], asOf: string) =>
@@ -487,7 +503,7 @@ export function homeNeeds(input: {
         title: "Agreement points at risk",
         detail: `${first.rule}: ${riskName(first)}${risks.length > 1 ? ` and ${risks.length - 1} more` : ""}`,
         target,
-        address: riskPrompt(risks),
+        ...(riskPrompt(risks) ? { address: riskPrompt(risks) ?? "" } : {}),
       });
     }
   }
