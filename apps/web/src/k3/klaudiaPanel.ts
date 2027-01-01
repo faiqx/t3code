@@ -322,3 +322,25 @@ export const sendKlaudiaSlack = (
     headers: { "X-K3": "1" },
     body: JSON.stringify(text === undefined ? { id } : { id, text }),
   });
+
+/** One agreement of the pay rules: how far Faiq keeps it and what it costs the rules score. */
+export interface KlaudiaAgreement {
+  readonly key: string;
+  readonly name: string;
+  readonly value: number;
+  readonly loss: number;
+  readonly tone: "ok" | "mid" | "bad";
+}
+
+/** Where the month stands, from Sentinel's figures for the sprints that started in it. */
+export interface KlaudiaKpi {
+  readonly time: string;
+  readonly month: string;
+  readonly sprints: readonly number[];
+  readonly grade: string;
+  readonly output: number;
+  readonly rules: number;
+  readonly agreements: readonly KlaudiaAgreement[];
+}
+
+export const fetchKlaudiaKpi = () => request<KlaudiaKpi>("/api/kpi");

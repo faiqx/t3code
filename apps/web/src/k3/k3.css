@@ -563,6 +563,142 @@
   color: var(--foreground);
 }
 
+/* K3: the month so far. A radar of the agreements, the grade, and what each one costs. */
+[data-k3-month] {
+  margin-top: 12px;
+}
+
+[data-k3-month-body] {
+  display: grid;
+  grid-template-columns: 184px max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+[data-k3-radar] {
+  width: 184px;
+  height: 184px;
+}
+
+[data-k3-radar] [data-k3-ring] {
+  fill: none;
+  stroke: var(--k3-line);
+  stroke-width: 1;
+}
+
+[data-k3-radar] [data-k3-ring="goal"] {
+  stroke: var(--foreground);
+  stroke-dasharray: 3 3;
+  opacity: 0.55;
+}
+
+[data-k3-radar] [data-k3-shape] {
+  fill: color-mix(in srgb, var(--k3-teal) 22%, transparent);
+  stroke: var(--k3-teal);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+[data-k3-radar] text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--muted-foreground);
+}
+
+[data-k3-month] [data-tone="ok"] {
+  --k3-tone: var(--k3-green);
+}
+
+[data-k3-month] [data-tone="mid"] {
+  --k3-tone: var(--k3-amber);
+}
+
+[data-k3-month] [data-tone="bad"] {
+  --k3-tone: var(--k3-pink);
+}
+
+[data-k3-radar] circle {
+  fill: var(--k3-tone);
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+
+[data-k3-grade] strong {
+  display: block;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--k3-amber);
+}
+
+[data-k3-grade][data-grade="A"] strong {
+  color: var(--k3-green);
+}
+
+[data-k3-grade][data-grade="C"] strong {
+  color: var(--k3-pink);
+}
+
+[data-k3-grade] dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin-top: 10px;
+}
+
+[data-k3-grade] dt {
+  color: var(--muted-foreground);
+}
+
+[data-k3-grade] dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-k3-grade] p {
+  white-space: nowrap;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-agreements] li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 48px 44px;
+  align-items: center;
+  gap: 8px;
+  height: 25px;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-k3-agreements] li:first-child {
+  border-top: 0;
+}
+
+[data-k3-agreements] [data-k3-number] {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+}
+
+[data-k3-agreements] [data-k3-value] {
+  text-align: right;
+  font-weight: 700;
+  color: var(--k3-tone);
+}
+
+[data-k3-agreements] [data-k3-loss] {
+  text-align: right;
+  color: var(--k3-tone);
+}
+
+@media (max-width: 700px) {
+  [data-k3-month-body] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 700px) {
   [data-k3-hero],
   [data-k3-cols] {

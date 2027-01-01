@@ -260,6 +260,23 @@ const BODIES: Record<string, unknown> = {
       },
     ],
   },
+  "/api/kpi": {
+    time: "2027-01-01T17:49:33+07:00",
+    month: "Jan 2027",
+    sprints: [20],
+    grade: "B",
+    output: 143,
+    rules: 89.2,
+    agreements: [
+      { key: "bug_clock", name: "Bugs in time", value: 76, loss: 6.2, tone: "bad" },
+      { key: "clio", name: "Quiz before merge", value: 92, loss: 2.3, tone: "mid" },
+      { key: "pointed", name: "Tasks pointed", value: 83, loss: 1.3, tone: "mid" },
+      { key: "reviews_given", name: "Reviews given", value: 93, loss: 0.8, tone: "mid" },
+      { key: "reviewed", name: "Reviewed by a person", value: 97, loss: 0.3, tone: "ok" },
+      { key: "trace", name: "Ticket in the PR", value: 100, loss: 0, tone: "ok" },
+      { key: "hubstaff", name: "Hubstaff", value: 100, loss: 0, tone: "ok" },
+    ],
+  },
   "/api/worktrees": {
     total: 20,
     used: 2,
@@ -418,6 +435,10 @@ describe("KlaudiaHome", () => {
       .element(screen.getByRole("button", { name: "Nudge: Waiting for a re-check" }))
       .toBeVisible();
 
+    const month = screen.getByRole("region", { name: "This month" });
+    await expect.element(month.getByText("Jan 2027 · Sprint 20 · 17:49")).toBeVisible();
+    await expect.element(month.getByText("Bugs in time")).toBeVisible();
+    await expect.element(month.getByText("−6.2")).toBeVisible();
     if (import.meta.env.VITE_K3_SCREENSHOT) {
       await page.screenshot({ path: import.meta.env.VITE_K3_SCREENSHOT });
     }

@@ -21,6 +21,8 @@ import { FACES, MOODS } from "./klaudiaFaces";
 import type { AddressRequest } from "./useAddressNeed";
 import { useSecondClick } from "./useSecondClick";
 import { klaudiaInboxStore } from "./klaudiaInboxStore";
+import { klaudiaKpiStore } from "./klaudiaKpiStore";
+import { KlaudiaMonth } from "./KlaudiaMonth";
 import { klaudiaStore } from "./klaudiaStore";
 import { clockTime, gap } from "./klaudiaTime";
 import type { TeardownRequest } from "./klaudiaTeardown";
@@ -183,6 +185,7 @@ export function KlaudiaHome<T extends HomeThread>({
     klaudiaWorktreesStore.getSnapshot,
   );
   const pulls = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
+  const kpi = useSyncExternalStore(klaudiaKpiStore.subscribe, klaudiaKpiStore.getSnapshot);
   // The stores read the clock when they refresh; the freshest of them is "now" here.
   const now = Math.max(inbox.now, schedules.now, worktrees.now);
   const slots = worktrees.data?.slots ?? [];
@@ -382,6 +385,7 @@ export function KlaudiaHome<T extends HomeThread>({
           )}
         </section>
       </div>
+      {kpi ? <KlaudiaMonth kpi={kpi} /> : null}
       {data ? (
         <KlaudiaRack
           data={data}
