@@ -275,11 +275,15 @@ export function riskAsk(risk: KlaudiaRisk): string | null {
 }
 
 /** The same for several at once, one request per item; null when a thread can help with none. */
+// The list is a reading a few minutes old, and another thread may have settled an item since.
+const RISK_FRESH =
+  "First read the ticket or pull request as it stands now (assignees, Sprint Points, status); if it no longer applies to me, change nothing and say so in one line.";
+
 export function riskPrompt(risks: readonly KlaudiaRisk[]): string | null {
   const asks = risks.map(riskAsk).filter((ask) => ask !== null);
   if (asks.length === 0) return null;
-  if (asks.length === 1) return asks[0] ?? null;
-  return `These items could cost me a KPI agreement point. Deal with each one as its own task and end with one line per item: what you did, or what is needed from me.\n\n${asks.map((ask, index) => `${index + 1}. ${ask}`).join("\n\n")}`;
+  if (asks.length === 1) return `${asks[0]}\n\n${RISK_FRESH}`;
+  return `These items could cost me a KPI agreement point. ${RISK_FRESH} Deal with each remaining one as its own task and end with one line per item: what you did, or what is needed from me.\n\n${asks.map((ask, index) => `${index + 1}. ${ask}`).join("\n\n")}`;
 }
 
 export const pullPrompts = {
