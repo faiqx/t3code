@@ -2391,3 +2391,30 @@ a[data-k3-btn]:hover,
   font-weight: 400;
   color: var(--muted-foreground);
 }
+
+/* K3: Klaudia's own thread is at work. The Chat button turns into a spinner on her colours,
+   which drift across it; the page and the corner box show the same. */
+[data-k3-chat] [data-k3-working="on"],
+[data-k3-home] [data-k3-chat-button][data-k3-working="on"] {
+  color: #fff;
+  background: linear-gradient(90deg, #0891a6, #5b6bf0, #db2777, #5b6bf0, #0891a6);
+  background-size: 200% 100%;
+  animation: k3-working-drift 4s linear infinite;
+}
+
+[data-k3-working="on"] svg {
+  animation-duration: 1.4s;
+}
+
+@keyframes k3-working-drift {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-k3-chat] [data-k3-working="on"],
+  [data-k3-home] [data-k3-chat-button][data-k3-working="on"] {
+    animation: none;
+  }
+}

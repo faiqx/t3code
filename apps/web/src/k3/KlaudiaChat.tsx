@@ -11,6 +11,7 @@ import {
   CalendarClockIcon,
   ExternalLinkIcon,
   ListChecksIcon,
+  LoaderCircleIcon,
   MessageCircleIcon,
   PinOffIcon,
   SlackIcon,
@@ -38,6 +39,7 @@ import avatarUrl from "./klaudia-avatar.jpg";
 import { isThreadWorking } from "./klaudiaHome.logic";
 import { useAddressNeed } from "./useAddressNeed";
 import { useTellThread } from "./useTellThread";
+import { useKlaudiaWorking } from "./useKlaudiaWorking";
 import { useAskKontrol } from "./useAskKontrol";
 import { klaudiaChatStore } from "./klaudiaChatStore";
 import { KlaudiaFloat } from "./KlaudiaFloat";
@@ -295,6 +297,7 @@ export function KlaudiaChatHost() {
   const pullsSummary = useKlaudiaPullsSummary();
   const slackSummary = useKlaudiaSlackSummary();
   const slackOpen = useKlaudiaSlackOpen();
+  const working = useKlaudiaWorking();
   const { unread } = useSyncExternalStore(
     klaudiaInboxStore.subscribe,
     klaudiaInboxStore.getSnapshot,
@@ -365,11 +368,12 @@ export function KlaudiaChatHost() {
               <Button
                 size="icon-sm"
                 variant={view === "chat" ? "default" : "ghost"}
-                aria-label="Chat"
+                aria-label={working ? "Chat, Klaudia is working" : "Chat"}
+                data-k3-working={working ? "on" : undefined}
                 disabled={thread === null || onKlaudiaThread}
                 onClick={() => klaudiaChatStore.show("chat")}
               >
-                <MessageCircleIcon />
+                {working ? <LoaderCircleIcon className="animate-spin" /> : <MessageCircleIcon />}
               </Button>
               <div className="relative">
                 <Button

@@ -8,6 +8,7 @@ import {
   CalendarClockIcon,
   ChevronDownIcon,
   ListChecksIcon,
+  LoaderCircleIcon,
   MessageCircleIcon,
   PinIcon,
   SlackIcon,
@@ -17,6 +18,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 
+import { useKlaudiaWorking } from "./useKlaudiaWorking";
 import "./k3.css";
 import { klaudiaChatStore, type KlaudiaView } from "./klaudiaChatStore";
 import { FACES, MOODS } from "./klaudiaFaces";
@@ -65,6 +67,7 @@ export function KlaudiaFloat<T extends HomeThread>({
   const { thread } = useSyncExternalStore(klaudiaChatStore.subscribe, klaudiaChatStore.getSnapshot);
   const inbox = useSyncExternalStore(klaudiaInboxStore.subscribe, klaudiaInboxStore.getSnapshot);
   const slackOpen = useKlaudiaSlackOpen();
+  const working = useKlaudiaWorking();
   const schedules = useSyncExternalStore(klaudiaStore.subscribe, klaudiaStore.getSnapshot);
   const pulls = useSyncExternalStore(klaudiaPullsStore.subscribe, klaudiaPullsStore.getSnapshot);
   const now = Math.max(inbox.now, schedules.now);
@@ -190,11 +193,16 @@ export function KlaudiaFloat<T extends HomeThread>({
             <button
               type="button"
               data-k3-chat-button
-              aria-label="Chat"
+              aria-label={working ? "Chat, Klaudia is working" : "Chat"}
+              data-k3-working={working ? "on" : undefined}
               disabled={onKlaudiaThread}
               onClick={() => show("chat")}
             >
-              <MessageCircleIcon className="size-4" />
+              {working ? (
+                <LoaderCircleIcon className="size-4 animate-spin" />
+              ) : (
+                <MessageCircleIcon className="size-4" />
+              )}
             </button>
           )}
           <div className="flex-1" />
