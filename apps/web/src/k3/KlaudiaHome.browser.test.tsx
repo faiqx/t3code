@@ -399,18 +399,18 @@ describe("KlaudiaHome", () => {
     await expect.element(sessions.getByText("3 agents", { exact: true })).toBeVisible();
 
     await expect
-      .element(screen.getByRole("region", { name: "Inbox" }).getByText("2 new"))
-      .toBeVisible();
-    await expect
       .element(screen.getByRole("region", { name: "Slot 6" }).getByText("Degraded · 15 h"))
       .toBeVisible();
 
     await needs.getByText("A session is waiting for your answer").click();
     await sessions.getByRole("button", { name: "Open Klaudia-Kontrol" }).click();
     await needs.getByText("Bug deadline at 16:26").click();
-    await screen.getByText("Review sweep").click();
+    // The schedules and the inbox have their own views; the dashboard no longer repeats them.
+    expect(screen.container.querySelector('[aria-label="Automation"]')).toBeNull();
+    expect(screen.container.querySelector('[aria-label="Inbox"]')).toBeNull();
+    await expect.element(sessions.getByRole("term").filter({ hasText: /^running$/ })).toBeVisible();
     expect(threadsOpened).toEqual(["setup", "core"]);
-    expect(viewsOpened).toEqual(["inbox", "schedules"]);
+    expect(viewsOpened).toEqual(["inbox"]);
 
     // What a new thread can deal with carries its own request; a waiting session does not.
     await expect.element(screen.getByRole("button", { name: /^Follow up:/ })).toHaveLength(6);
