@@ -114,6 +114,14 @@ export function pullLines(
       age: shortAge(pull.since, now),
     } as const;
     const asked = pull.asked;
+    if (asked?.settled) {
+      return {
+        ...base,
+        rest: `, not ours: ${asked.settled.note}`,
+        action: null,
+        needsMe: false,
+      };
+    }
     if (asked) {
       const ago = gap(asked.time, now);
       return now - Date.parse(asked.time) >= ASKED_STALE_MS

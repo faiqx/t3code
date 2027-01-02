@@ -2,7 +2,7 @@
 // K3: what the kontrol dashboard says. Fixed rules over data the app already holds (its
 // threads) and the panel service already serves (inbox, schedules, worktree slots); nothing
 // here is generated.
-import { ASKED_STALE_MS, HAND_OVER_AFTER } from "./klaudiaPullDispatch";
+import { CHECK_STEPS, HAND_OVER_AFTER, askedStale } from "./klaudiaPullDispatch";
 import { KLAUDIA_KONTROL } from "./klaudiaTeardown";
 import type {
   KlaudiaNotification,
@@ -230,15 +230,13 @@ function bugDeadline(notifications: readonly KlaudiaNotification[], now: number)
   return null;
 }
 
-const askedStale = (pull: KlaudiaPull, now: number) =>
-  Boolean(pull.asked) && now - time(pull.asked?.time) >= ASKED_STALE_MS;
 const unowned = (list: readonly KlaudiaPull[], now: number) =>
   list.some((pull) => askedStale(pull, now))
     ? "and no thread has dealt with them"
     : "and no thread is linked to them";
 const line = (pull: KlaudiaPull, now: number, extra = "") =>
   `- ${pull.ref}${pull.branch ? ` (branch ${pull.branch})` : ""}${extra} ${pull.url}${
-    pull.asked
+    pull.asked && !pull.asked.settled && pull.asked.thread
       ? `\n  The thread "${pull.asked.title}" (id ${pull.asked.thread}) was asked at ${hm(time(pull.asked.time))} and the pull request has not changed since.`
       : ""
   }`;
@@ -292,7 +290,7 @@ export const pullPrompts = {
   review: (list: readonly KlaudiaPull[], asOf: string, now: number) =>
     `The open pull requests check of ${asOf} lists these with a review to address, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now)).join("\n")}\n\nRead each one as it stands now and leave out any that no longer has a review waiting on us.\n\nFirst look for the thread that opened it (t3_thread_search for the number and the branch). If you find one, address nothing yourself: send it the pull request and the open comments with t3_thread_send and ask it to address them.\nIf no thread owns it, address it yourself by CLAUDE.md § Addressing PR review comments: fix what is valid, push, reply to every comment, resolve every thread. Work in its worktree if it still exists, otherwise wt new on the branch. Do not merge dev into it unless it conflicts.\n\nTell me per pull request whom you nudged or what you changed.`,
   checks: (list: readonly KlaudiaPull[], asOf: string, now: number) =>
-    `The open pull requests check of ${asOf} lists these with failing checks or a conflict, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now, `: ${failing(pull)}`)).join("\n")}\n\nRead each one's checks as they stand now and leave out any that is green again. PR Size Walkthrough, Vercel and cancelled checks do not count.\n\nFor each failing check read the log. If it is flaky (red on the base branch too, or outside what the diff touches), re-run the failed jobs once and say so.\nIf the diff caused it, or it conflicts: first look for the thread that opened it (t3_thread_search for the number and the branch) and, if you find one, send it the failing check and the line that fails with t3_thread_send and ask it to fix it. If no thread owns it, fix it yourself in its worktree (wt new on the branch if it is gone) and push.\n\nTell me per pull request what failed, why, and whom you nudged or what you did.`,
+    `The open pull requests check of ${asOf} lists these with failing checks or a conflict, ${unowned(list, now)}:\n${list.map((pull) => line(pull, now, `: ${failing(pull)}`)).join("\n")}\n\nRead each one's checks as they stand now and leave out any that is green again. PR Size Walkthrough, Vercel and cancelled checks do not count.\n\n${CHECK_STEPS}\nWhere a fix or a branch update is needed: first look for the thread that opened the pull request (t3_thread_search for the number and the branch) and, if you find one, send it the failing check and the line that fails with t3_thread_send and ask it to do it. If no thread owns it, do it yourself in its worktree (wt new on the branch if it is gone).\n\nTell me per pull request what failed, why, and whom you nudged or what you did.`,
 };
 
 /** Every request to a new thread ends with where to report what got in its way. */
@@ -404,8 +402,7 @@ export function homeNeeds(input: {
     // A review or failing checks go to the thread that owns the pull request, on their own.
     // What is left for Faiq is what no thread took, and what a thread was asked about more
     // than two hours ago without the pull request changing.
-    const stale = (pull: KlaudiaPull) =>
-      Boolean(pull.asked) && now - time(pull.asked?.time) >= ASKED_STALE_MS;
+    const stale = (pull: KlaudiaPull) => askedStale(pull, now);
     const left = (list: readonly KlaudiaPull[]) =>
       list.filter(
         (pull) =>

@@ -232,6 +232,8 @@ export interface KlaudiaPull {
     readonly thread: string;
     readonly title: string;
     readonly time: string;
+    /** A thread found the failing checks are not ours; holds while they and the commit stay. */
+    readonly settled?: { readonly note: string; readonly time: string } | null;
   } | null;
 }
 

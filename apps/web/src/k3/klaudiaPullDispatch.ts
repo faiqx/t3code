@@ -68,6 +68,22 @@ export function pullOwner<T extends PullThread>(
   return open.find((thread) => thread.id === maker || thread.agentIds?.includes(maker)) ?? null;
 }
 
+/** Asked and unchanged for two hours, unless a thread answered that the red is not ours. */
+export const askedStale = (pull: KlaudiaPull, now: number) =>
+  Boolean(pull.asked) &&
+  !pull.asked?.settled &&
+  now - Date.parse(pull.asked?.time ?? "") >= ASKED_STALE_MS;
+
+/**
+ * How a thread deals with failing checks, by whose they are. A red that is not ours is never
+ * re-run; once the base is fixed the branch takes the base in, since a re-run keeps the old
+ * merge commit and cannot see the fix.
+ */
+export const CHECK_STEPS = `For each failing check read the log and decide whose it is:
+- No test ran (a runner that never started its containers, a Docker Hub 429, a dependency fetch that died): re-run the failed jobs once.
+- The diff caused it, or it conflicts: fix it and push.
+- Not ours (red on the base branch too, a test that depends on the date or clock, a test in code the diff does not touch): do not re-run it. Check whether the base has been fixed since: the same check is green on the base branch's latest run, or a later commit on the base changed the failing line. If it has, run gh pr update-branch on the pull request once; a re-run keeps the old merge commit and cannot pick up the fix, so this is the one case where the base goes in without a conflict. If it has not, change nothing and record the answer, so it is not asked again while nothing changes: curl -s -X POST http://127.0.0.1:3791/api/pulls/settle -H 'X-K3: 1' -H 'Content-Type: application/json' -d '{"ref":"<repo>#<number>","note":"<which test, whose it is>"}'`;
+
 const failing = (pull: KlaudiaPull) =>
   pull.group === "conflict"
     ? "it conflicts with its base branch"
@@ -93,7 +109,7 @@ export function handOverMessage(kind: PullKind, pulls: readonly KlaudiaPull[], a
   if (kind === "review") {
     return `${subject} ${one ? "has" : "have"} a review to address (open pull requests check of ${asOf}):\n${lines}\n\n${already}\nRead ${it} as it stands now. If nothing is waiting on us any more, say so in one line and stop. Otherwise address it by CLAUDE.md § Addressing PR review comments: fix what is valid, push, reply to every comment, resolve every thread. Do not merge dev into it unless it conflicts. Tell me what you changed.`;
   }
-  return `${subject} ${one ? "has" : "have"} failing checks or a conflict (open pull requests check of ${asOf}):\n${lines}\n\n${already}\nRead the checks of ${it} as they stand now. If it is green again, say so in one line and stop. PR Size Walkthrough, Vercel and cancelled checks do not count.\nFor each failing check read the log: if it is flaky (red on the base branch too, or outside what the diff touches), re-run the failed jobs once. If the diff caused it, or it conflicts, fix it and push. Tell me what failed, why, and what you did.`;
+  return `${subject} ${one ? "has" : "have"} failing checks or a conflict (open pull requests check of ${asOf}):\n${lines}\n\n${already}\nRead the checks of ${it} as they stand now. If it is green again, say so in one line and stop. PR Size Walkthrough, Vercel and cancelled checks do not count.\n${CHECK_STEPS}\nTell me what failed, why, and what you did.`;
 }
 
 export const handOverTitle = (kind: PullKind, pulls: readonly KlaudiaPull[]) =>
