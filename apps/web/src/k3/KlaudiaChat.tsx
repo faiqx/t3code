@@ -28,7 +28,7 @@ import { ComposerHandleContext } from "~/composerHandleContext";
 import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { showPanelOnPage } from "~/rightPanelStore";
-import { useQuietThreadShell, useQuietThreadShells } from "~/state/entities";
+import { useProjects, useQuietThreadShell, useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentShellStatus } from "~/state/shell";
 import { useThreadPopout } from "~/threadPopoutStore";
 import { buildThreadRouteParams, isThreadRouteSnapshotAuthoritative } from "~/threadRoutes";
@@ -120,10 +120,31 @@ function KlaudiaChatPane({
   );
 }
 
-// The app's threads as the dashboard reads them. Subagents, side chats and workflow steps live
+// The threads of Klaudia's own projects, as the dashboard reads them. Subagents, side chats and workflow steps live
 // inside their parent, as in the sidebar, so only listed threads count as sessions.
 function useHomeThreads() {
-  const all = useQuietThreadShells(true);
+  const everything = useQuietThreadShells(true);
+  const projects = useProjects();
+  const { thread: klaudia } = useSyncExternalStore(
+    klaudiaChatStore.subscribe,
+    klaudiaChatStore.getSnapshot,
+  );
+  // Only the work Klaudia looks after: projects at or under the folder her own thread lives in.
+  const home = everything.find(
+    (thread) => thread.environmentId === klaudia?.environmentId && thread.id === klaudia.threadId,
+  );
+  const folderOf = (thread: { environmentId: string; projectId: string }) =>
+    projects.find(
+      (project) =>
+        project.environmentId === thread.environmentId && project.id === thread.projectId,
+    )?.workspaceRoot;
+  const root = home ? folderOf(home) : undefined;
+  const all = root
+    ? everything.filter((thread) => {
+        const folder = folderOf(thread);
+        return folder === root || folder?.startsWith(`${root}/`) === true;
+      })
+    : everything;
   // Each thread's agents, by the thread they answer to in the end.
   const agents = new Map<string, string[]>();
   // The pull requests each thread linked, its agents' included: that thread owns them.
